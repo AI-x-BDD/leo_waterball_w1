@@ -6,7 +6,7 @@
 
 ## 讀書會管理工具（bookclub）
 
-道館一的作品，程式碼與測試計畫都在 [`道館一/`](道館一/) 資料夾。用 Python 寫的命令列工具，資料存成 JSON 檔。
+道館一的作品，程式碼與測試計畫都在 [`道館一/`](道館一/) 資料夾。在主辦人電腦上執行的本機網頁，大家輪流用這台電腦的瀏覽器操作，資料存成 JSON 檔。
 
 ```bash
 cd 道館一
@@ -14,22 +14,17 @@ virtualenv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest            # 跑測試
 
-.venv/bin/bookclub init 週三讀書會   # 建立讀書會
-.venv/bin/bookclub add 小明          # 新增成員（離開過的人會重新加入）
-.venv/bin/bookclub remove 小明       # 移除成員（保留紀錄，標記為已離開）
-.venv/bin/bookclub list              # 列出目前成員
-.venv/bin/bookclub list --all        # 連已離開的成員一起列出
-
-.venv/bin/bookclub schedule 第3章 --at "2026-12-16 20:00"  # 排定一場
-.venv/bin/bookclub schedule 第4章    # 不給時間：排在最晚一場的一週後、同一時間
-.venv/bin/bookclub schedule 第5章 --place "星巴克 2 樓"  # 指定地點（不給就沿用最晚一場的地點）
-.venv/bin/bookclub next              # 查下一場的時間和章節
-.venv/bin/bookclub sessions          # 列出接下來的場次（--all 連已結束、已取消的一起列）
-.venv/bin/bookclub reschedule 1 --at "2026-12-17 20:00"  # 第 1 場改時間
-.venv/bin/bookclub reschedule 1 --place "線上 https://meet.google.com/..."  # 只改地點
-.venv/bin/bookclub cancel 2          # 取消第 2 場（保留紀錄）
+.venv/bin/bookclub-web      # 啟動後用瀏覽器打開 http://127.0.0.1:5000 ，按 Ctrl+C 停止
 ```
 
-成員要自己查場次時，把資料檔放在大家都讀得到的地方（例如雲端同步資料夾），再用 `--data` 或 `BOOKCLUB_DATA` 指過去。
+| 誰 | 在哪裡 | 能做什麼 |
+|---|---|---|
+| 成員 | 首頁 | 查下一場的時間、章節、地點；加入讀書會；報名或取消報名某一場 |
+| 主辦人 | 首頁最下方「主辦人管理」（要密碼） | 排場次、改日期時間或地點、取消場次、移除成員 |
 
-資料檔預設是目前目錄的 `bookclub.json`，可用 `--data <路徑>` 或環境變數 `BOOKCLUB_DATA` 指定。
+- 第一次打開時，首頁會請主辦人建立讀書會並設定主辦人密碼。
+- 主辦人管理頁閒置 30 分鐘會自動登出，離開電腦前請按「登出」。
+- 排場次時日期不填，會排在最晚一場的一週後、同一時間；地點不填就沿用上一場的地點。
+- 伺服器只在本機（127.0.0.1）上開，同一個網路上的其他裝置連不進來。
+
+資料檔預設是目前目錄的 `bookclub.json`，可用環境變數 `BOOKCLUB_DATA` 指定。以前用命令列版建立的資料檔可以直接沿用，第一次進「主辦人管理」時會請你設定密碼。

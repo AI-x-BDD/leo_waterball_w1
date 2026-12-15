@@ -11,6 +11,9 @@ requires-python = ">=3.10"
 [project.optional-dependencies]
 dev = ["pytest"]
 
+[project.scripts]
+bookclub = "bookclub.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

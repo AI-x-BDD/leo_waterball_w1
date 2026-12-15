@@ -24,4 +24,22 @@
   </ul>
 </section>
 {% endif %}
+
+<section id="members">
+  <h2>目前成員（{{ members | length }} 人）</h2>
+  {% if members %}
+  <p>{% for m in members %}{{ m.name }}{% if not loop.last %}、{% endif %}{% endfor %}</p>
+  {% else %}
+  <p>還沒有成員。</p>
+  {% endif %}
+</section>
+
+<section id="join" class="card">
+  <h2>加入讀書會</h2>
+  <form method="post" action="{{ url_for('join') }}">
+    <label for="name">你的名字</label>
+    <input id="name" name="name" required autocomplete="off">
+    <button type="submit">加入</button>
+  </form>
+</section>
 {% endblock %}

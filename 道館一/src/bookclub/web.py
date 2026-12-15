@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import secrets
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, request, url_for
 
 from . import store
 from .club import ClubError
@@ -24,7 +26,11 @@ def create_app(
     data: Path, now: Callable[[], datetime] = datetime.now
 ) -> Flask:
     app = Flask(__name__)
+    # 訊息提示需要 session；只在本機用，每次啟動產生新的即可
+    app.secret_key = secrets.token_hex(32)
     app.jinja_env.filters["when"] = _when
+    # 讀檔、修改、存檔要一次做完，避免兩個請求同時寫入互相覆蓋
+    lock = threading.Lock()
 
     @app.get("/")
     def home():
@@ -40,7 +46,23 @@ def create_app(
             club=club,
             next_session=upcoming[0] if upcoming else None,
             later=upcoming[1:],
+            members=club.active_members(),
         )
+
+    @app.post("/join")
+    def join():
+        name = request.form.get("name", "")
+        try:
+            with lock:
+                if not data.exists():
+                    raise ClubError("還沒有建立讀書會，請主辦人先建立。")
+                club = store.load(data)
+                rejoined = club.add_member(name, now().date())
+                store.save(club, data)
+            flash(f"{'歡迎回來' if rejoined else '已加入'}：{name.strip()}", "ok")
+        except ClubError as exc:
+            flash(str(exc), "error")
+        return redirect(url_for("home"), code=303)
 
     return app
 

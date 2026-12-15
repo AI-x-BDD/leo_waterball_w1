@@ -89,3 +89,70 @@ def test_corrupt_file_shows_error_not_crash(data):
     status, html = page(data)
     assert status == 500
     assert "無法讀取" in html
+
+
+# 成員自己加入讀書會
+
+
+def join(client, name):
+    return client.post("/join", data={"name": name}, follow_redirects=True)
+
+
+def test_home_lists_current_members(data):
+    club = Club(name="c")
+    club.add_member("小明", today=NOW.date())
+    club.add_member("小華", today=NOW.date())
+    club.remove_member("小華", today=NOW.date())
+    store.save(club, data)
+    _, html = page(data)
+    members = html.split('id="members"')[1].split("</section>")[0]
+    assert "小明" in members
+    assert "小華" not in members
+    assert "1 人" in members
+
+
+def test_join_adds_member_and_shows_message(data):
+    store.save(Club(name="c"), data)
+    resp = join(client_for(data), "  小明 ")
+    html = resp.get_data(as_text=True)
+    assert resp.status_code == 200
+    assert "已加入：小明" in html
+    assert [m.name for m in store.load(data).active_members()] == ["小明"]
+
+
+def test_join_redirects_back_to_home(data):
+    store.save(Club(name="c"), data)
+    resp = client_for(data).post("/join", data={"name": "小明"})
+    assert resp.status_code == 303
+    assert resp.headers["Location"] == "/"
+
+
+def test_join_twice_shows_error_and_keeps_one(data):
+    store.save(Club(name="c"), data)
+    client = client_for(data)
+    join(client, "小明")
+    html = join(client, "小明").get_data(as_text=True)
+    assert "已經是成員" in html
+    assert len(store.load(data).members) == 1
+
+
+def test_join_empty_name_shows_error(data):
+    store.save(Club(name="c"), data)
+    html = join(client_for(data), "   ").get_data(as_text=True)
+    assert "名字不能是空白" in html
+    assert store.load(data).members == []
+
+
+def test_rejoin_welcomes_back(data):
+    club = Club(name="c")
+    club.add_member("小明", today=NOW.date())
+    club.remove_member("小明", today=NOW.date())
+    store.save(club, data)
+    html = join(client_for(data), "小明").get_data(as_text=True)
+    assert "歡迎回來：小明" in html
+
+
+def test_join_before_club_exists_shows_error(data):
+    html = join(client_for(data), "小明").get_data(as_text=True)
+    assert "還沒有建立讀書會" in html
+    assert not data.exists()

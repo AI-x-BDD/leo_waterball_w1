@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 
 class ClubError(Exception):
@@ -33,9 +33,20 @@ class Member:
 
 
 @dataclass
+class Session:
+    """一場讀書會。number 是排定時給的編號，之後不會變。"""
+
+    number: int
+    start: datetime
+    chapter: str
+    cancelled: bool = False
+
+
+@dataclass
 class Club:
     name: str
     members: list[Member] = field(default_factory=list)
+    sessions: list[Session] = field(default_factory=list)
 
     def find(self, name: str) -> Member | None:
         name = name.strip()
@@ -69,6 +80,53 @@ class Club:
             (m for m in self.members if m.active), key=lambda m: m.last_joined
         )
 
+    def _session(self, number: int) -> Session:
+        session = next((s for s in self.sessions if s.number == number), None)
+        if session is None:
+            raise ClubError(f"找不到第 {number} 場。")
+        if session.cancelled:
+            raise ClubError(f"第 {number} 場已經取消了。")
+        return session
+
+    def _check_slot(self, start: datetime, now: datetime, ignore: Session | None = None) -> None:
+        if start <= now:
+            raise ClubError(f"{start:%Y-%m-%d %H:%M} 已經過了。")
+        for s in self.sessions:
+            if s is not ignore and not s.cancelled and s.start == start:
+                raise ClubError(f"{start:%Y-%m-%d %H:%M} 已經有第 {s.number} 場了。")
+
+    def schedule(self, chapter: str, start: datetime, now: datetime) -> Session:
+        chapter = chapter.strip()
+        if not chapter:
+            raise ClubError("章節不能是空白。")
+        self._check_slot(start, now)
+        number = max((s.number for s in self.sessions), default=0) + 1
+        session = Session(number, start, chapter)
+        self.sessions.append(session)
+        return session
+
+    def reschedule(self, number: int, start: datetime, now: datetime) -> Session:
+        session = self._session(number)
+        self._check_slot(start, now, ignore=session)
+        session.start = start
+        return session
+
+    def cancel(self, number: int) -> Session:
+        session = self._session(number)
+        session.cancelled = True
+        return session
+
+    def upcoming_sessions(self, now: datetime) -> list[Session]:
+        """還沒開始、也沒取消的場次，依時間排序。"""
+        return sorted(
+            (s for s in self.sessions if not s.cancelled and s.start > now),
+            key=lambda s: s.start,
+        )
+
+    def next_session(self, now: datetime) -> Session | None:
+        upcoming = self.upcoming_sessions(now)
+        return upcoming[0] if upcoming else None
+
     def to_dict(self) -> dict:
         return {
             "name": self.name,
@@ -84,6 +142,15 @@ class Club:
                     ],
                 }
                 for m in self.members
+            ],
+            "sessions": [
+                {
+                    "number": s.number,
+                    "start": s.start.isoformat(timespec="minutes"),
+                    "chapter": s.chapter,
+                    "cancelled": s.cancelled,
+                }
+                for s in self.sessions
             ],
         }
 
@@ -103,5 +170,15 @@ class Club:
                     ],
                 )
                 for m in data["members"]
+            ],
+            sessions=[
+                Session(
+                    number=s["number"],
+                    start=datetime.fromisoformat(s["start"]),
+                    chapter=s["chapter"],
+                    cancelled=s["cancelled"],
+                )
+                # 舊版資料檔沒有 sessions 欄位
+                for s in data.get("sessions", [])
             ],
         )

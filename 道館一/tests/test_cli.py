@@ -83,3 +83,82 @@ def test_corrupt_file_is_reported_not_crashed(data, capsys):
     data.write_text("{not json", encoding="utf-8")
     assert run(data, "list") == 1
     assert "無法讀取" in capsys.readouterr().err
+
+
+# 場次：用遠在未來的日期，測試才不會因為今天的日期而失效。
+
+
+def test_next_without_sessions_says_so(data, capsys):
+    run(data, "init", "c")
+    capsys.readouterr()
+    assert run(data, "next") == 0
+    assert "還沒有排定" in capsys.readouterr().out
+
+
+def test_schedule_and_next_flow(data, capsys):
+    run(data, "init", "c")
+    assert run(data, "schedule", "第4章", "--at", "2099-01-14 20:00") == 0
+    assert run(data, "schedule", "第3章", "--at", "2099-01-07 20:00") == 0
+    capsys.readouterr()
+
+    assert run(data, "next") == 0
+    out = capsys.readouterr().out
+    assert "2099-01-07" in out
+    assert "20:00" in out
+    assert "第3章" in out
+    assert "第4章" not in out
+
+
+def test_schedule_requires_time_for_now(data, capsys):
+    run(data, "init", "c")
+    with pytest.raises(SystemExit):
+        run(data, "schedule", "第3章")
+
+
+def test_bad_datetime_format_is_explained(data, capsys):
+    run(data, "init", "c")
+    capsys.readouterr()
+    assert run(data, "schedule", "第3章", "--at", "下週三") == 1
+    assert "YYYY-MM-DD HH:MM" in capsys.readouterr().err
+
+
+def test_reschedule_and_cancel_flow(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00")
+    run(data, "schedule", "第4章", "--at", "2099-01-14 20:00")
+    assert run(data, "reschedule", "1", "--at", "2099-01-08 19:30") == 0
+    capsys.readouterr()
+    run(data, "next")
+    assert "2099-01-08（四）19:30" in capsys.readouterr().out
+
+    assert run(data, "cancel", "1") == 0
+    capsys.readouterr()
+    run(data, "next")
+    out = capsys.readouterr().out
+    assert "第4章" in out
+    assert "第3章" not in out
+
+
+def test_sessions_lists_upcoming_and_all(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00")
+    run(data, "schedule", "第4章", "--at", "2099-01-14 20:00")
+    run(data, "cancel", "2")
+    capsys.readouterr()
+
+    assert run(data, "sessions") == 0
+    out = capsys.readouterr().out
+    assert "第3章" in out
+    assert "第4章" not in out
+
+    assert run(data, "sessions", "--all") == 0
+    out = capsys.readouterr().out
+    assert "第4章" in out
+    assert "已取消" in out
+
+
+def test_cancel_unknown_session_is_error(data, capsys):
+    run(data, "init", "c")
+    capsys.readouterr()
+    assert run(data, "cancel", "9") == 1
+    assert "找不到第 9 場" in capsys.readouterr().err

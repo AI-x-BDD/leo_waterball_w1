@@ -1,17 +1,19 @@
-"""命令列介面：bookclub init / add / remove / list。"""
+"""命令列介面：成員（init / add / remove / list）與場次（schedule / next / sessions / reschedule / cancel）。"""
 
 from __future__ import annotations
 
 import argparse
 import os
 import sys
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 from . import store
-from .club import Club, ClubError
+from .club import Club, ClubError, Session
 
 DEFAULT_DATA = "bookclub.json"
+TIME_FORMAT = "%Y-%m-%d %H:%M"
+WEEKDAYS = "一二三四五六日"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,7 +37,49 @@ def _parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("list", help="列出目前成員")
     s.add_argument("--all", action="store_true", help="連已離開的成員一起列出")
+
+    at_help = "日期時間，格式 YYYY-MM-DD HH:MM，例如 \"2026-12-23 20:00\""
+    s = sub.add_parser("schedule", help="排定一場讀書會")
+    s.add_argument("chapter", help="這場要讀的章節，例如 第3章")
+    s.add_argument("--at", required=True, help=at_help)
+
+    sub.add_parser("next", help="查下一場的時間和章節")
+
+    s = sub.add_parser("sessions", help="列出接下來的場次")
+    s.add_argument("--all", action="store_true", help="連已結束和已取消的場次一起列出")
+
+    s = sub.add_parser("reschedule", help="改某一場的時間（延期）")
+    s.add_argument("number", type=int, help="場次編號")
+    s.add_argument("--at", required=True, help=at_help)
+
+    s = sub.add_parser("cancel", help="取消某一場")
+    s.add_argument("number", type=int, help="場次編號")
     return p
+
+
+def _parse_at(text: str) -> datetime:
+    try:
+        return datetime.strptime(text.strip(), TIME_FORMAT)
+    except ValueError:
+        raise ClubError(f"看不懂時間「{text}」，請用 YYYY-MM-DD HH:MM，例如 2026-12-23 20:00。")
+
+
+def _describe(s: Session) -> str:
+    return f"第 {s.number} 場：{s.start:%Y-%m-%d}（{WEEKDAYS[s.start.weekday()]}）{s.start:%H:%M}，讀 {s.chapter}"
+
+
+def _sessions(club: Club, now: datetime, show_all: bool) -> None:
+    shown = (
+        sorted(club.sessions, key=lambda s: s.start)
+        if show_all
+        else club.upcoming_sessions(now)
+    )
+    if not shown:
+        print("沒有接下來的場次。")
+        return
+    for s in shown:
+        note = "（已取消）" if s.cancelled else "（已結束）" if s.start <= now else ""
+        print(_describe(s) + note)
 
 
 def _list(club: Club, show_all: bool) -> None:
@@ -54,7 +98,8 @@ def _list(club: Club, show_all: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     path: Path = args.data
-    today = date.today()
+    now = datetime.now().replace(second=0, microsecond=0)
+    today = now.date()
     try:
         if args.command == "init":
             if path.exists():
@@ -75,6 +120,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"已標記離開：{args.name.strip()}")
         elif args.command == "list":
             _list(club, args.all)
+        elif args.command == "schedule":
+            session = club.schedule(args.chapter, _parse_at(args.at), now)
+            store.save(club, path)
+            print("已排定" + _describe(session))
+        elif args.command == "next":
+            session = club.next_session(now)
+            if session is None:
+                print("還沒有排定下一場。")
+            else:
+                print("下一場是" + _describe(session))
+        elif args.command == "sessions":
+            _sessions(club, now, args.all)
+        elif args.command == "reschedule":
+            session = club.reschedule(args.number, _parse_at(args.at), now)
+            store.save(club, path)
+            print("已改期，" + _describe(session))
+        elif args.command == "cancel":
+            session = club.cancel(args.number)
+            store.save(club, path)
+            print("已取消" + _describe(session))
         return 0
     except ClubError as exc:
         print(f"錯誤：{exc}", file=sys.stderr)

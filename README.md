@@ -19,6 +19,15 @@ virtualenv .venv
 .venv/bin/bookclub remove 小明       # 移除成員（保留紀錄，標記為已離開）
 .venv/bin/bookclub list              # 列出目前成員
 .venv/bin/bookclub list --all        # 連已離開的成員一起列出
+
+.venv/bin/bookclub schedule 第3章 --at "2026-12-16 20:00"  # 排定一場
+.venv/bin/bookclub schedule 第4章    # 不給時間：排在最晚一場的一週後、同一時間
+.venv/bin/bookclub next              # 查下一場的時間和章節
+.venv/bin/bookclub sessions          # 列出接下來的場次（--all 連已結束、已取消的一起列）
+.venv/bin/bookclub reschedule 1 --at "2026-12-17 20:00"  # 第 1 場改時間
+.venv/bin/bookclub cancel 2          # 取消第 2 場（保留紀錄）
 ```
+
+成員要自己查場次時，把資料檔放在大家都讀得到的地方（例如雲端同步資料夾），再用 `--data` 或 `BOOKCLUB_DATA` 指過去。
 
 資料檔預設是目前目錄的 `bookclub.json`，可用 `--data <路徑>` 或環境變數 `BOOKCLUB_DATA` 指定。

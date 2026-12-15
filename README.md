@@ -22,9 +22,11 @@ virtualenv .venv
 
 .venv/bin/bookclub schedule 第3章 --at "2026-12-16 20:00"  # 排定一場
 .venv/bin/bookclub schedule 第4章    # 不給時間：排在最晚一場的一週後、同一時間
+.venv/bin/bookclub schedule 第5章 --place "星巴克 2 樓"  # 指定地點（不給就沿用最晚一場的地點）
 .venv/bin/bookclub next              # 查下一場的時間和章節
 .venv/bin/bookclub sessions          # 列出接下來的場次（--all 連已結束、已取消的一起列）
 .venv/bin/bookclub reschedule 1 --at "2026-12-17 20:00"  # 第 1 場改時間
+.venv/bin/bookclub reschedule 1 --place "線上 https://meet.google.com/..."  # 只改地點
 .venv/bin/bookclub cancel 2          # 取消第 2 場（保留紀錄）
 ```
 

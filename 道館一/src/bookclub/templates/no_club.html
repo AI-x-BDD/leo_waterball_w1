@@ -1,5 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>讀書會</h1>
-<p>還沒有建立讀書會，請主辦人先建立。</p>
+<p>還沒有建立讀書會。主辦人請在這裡建立，並設定主辦人密碼。</p>
+<section class="card">
+  <h2>建立讀書會</h2>
+  <form method="post" action="{{ url_for('setup') }}" class="stack">
+    <label>讀書會名稱 <input name="name" required></label>
+    <label>主辦人密碼（至少 6 個字元）<input type="password" name="password" required minlength="6"></label>
+    <label>再輸入一次密碼 <input type="password" name="confirm" required minlength="6"></label>
+    <button type="submit">建立</button>
+  </form>
+</section>
 {% endblock %}

@@ -5,17 +5,38 @@ from __future__ import annotations
 import os
 import secrets
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
+from functools import wraps
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import store
-from .club import ClubError
+from .club import Club, ClubError
 
 DEFAULT_DATA = "bookclub.json"
 WEEKDAYS = "一二三四五六日"
+# 大家共用一台電腦，主辦人忘了登出時，閒置這麼久就自動登出
+LOGIN_TTL = timedelta(minutes=30)
+MIN_PASSWORD = 6
+
+
+def _check_new_password(password: str, confirm: str) -> None:
+    if len(password) < MIN_PASSWORD:
+        raise ClubError(f"密碼至少要 {MIN_PASSWORD} 個字元。")
+    if password != confirm:
+        raise ClubError("兩次輸入的密碼不一樣。")
 
 
 def _when(start: datetime) -> str:
@@ -28,9 +49,32 @@ def create_app(
     app = Flask(__name__)
     # 訊息提示需要 session；只在本機用，每次啟動產生新的即可
     app.secret_key = secrets.token_hex(32)
+    # 其他網站送來的 POST 不會帶上登入狀態
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.jinja_env.filters["when"] = _when
     # 讀檔、修改、存檔要一次做完，避免兩個請求同時寫入互相覆蓋
     lock = threading.Lock()
+
+    def is_admin() -> bool:
+        """登入未逾時就延長期限；逾時則清掉登入狀態。"""
+        since = session.get("admin_at")
+        if since and now() - datetime.fromisoformat(since) <= LOGIN_TTL:
+            session["admin_at"] = now().isoformat()
+            return True
+        session.pop("admin_at", None)
+        return False
+
+    def log_in() -> None:
+        session["admin_at"] = now().isoformat()
+
+    def admin_required(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            if not is_admin():
+                return redirect(url_for("login"), code=303)
+            return view(*args, **kwargs)
+
+        return wrapper
 
     @app.get("/")
     def home():
@@ -62,6 +106,79 @@ def create_app(
         except ClubError as exc:
             flash(str(exc), "error")
         return redirect(url_for("home"), code=303)
+
+    @app.post("/setup")
+    def setup():
+        name = request.form.get("name", "").strip()
+        try:
+            with lock:
+                if data.exists():
+                    raise ClubError("讀書會已經建立了。")
+                if not name:
+                    raise ClubError("讀書會名稱不能是空白。")
+                password = request.form.get("password", "")
+                _check_new_password(password, request.form.get("confirm", ""))
+                club = Club(name=name, admin_password_hash=generate_password_hash(password))
+                store.save(club, data)
+        except ClubError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("home"), code=303)
+        log_in()
+        flash(f"已建立讀書會「{name}」", "ok")
+        return redirect(url_for("admin"), code=303)
+
+    @app.route("/admin/login", methods=["GET", "POST"])
+    def login():
+        if not data.exists():
+            return redirect(url_for("home"), code=303)
+        try:
+            club = store.load(data)
+        except ClubError as exc:
+            return render_template("error.html", message=str(exc)), 500
+        if request.method == "POST":
+            hashed = club.admin_password_hash
+            if hashed and check_password_hash(hashed, request.form.get("password", "")):
+                log_in()
+                return redirect(url_for("admin"), code=303)
+            flash("密碼不對。", "error")
+            return redirect(url_for("login"), code=303)
+        return render_template("login.html", club=club)
+
+    @app.post("/admin/password")
+    def set_password():
+        """只給還沒有密碼的資料檔（CLI 建立的）第一次設定用。"""
+        try:
+            with lock:
+                if not data.exists():
+                    raise ClubError("還沒有建立讀書會。")
+                club = store.load(data)
+                if club.admin_password_hash:
+                    raise ClubError("主辦人密碼已經設定過了。")
+                password = request.form.get("password", "")
+                _check_new_password(password, request.form.get("confirm", ""))
+                club.admin_password_hash = generate_password_hash(password)
+                store.save(club, data)
+        except ClubError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("login"), code=303)
+        log_in()
+        flash("已設定主辦人密碼", "ok")
+        return redirect(url_for("admin"), code=303)
+
+    @app.post("/admin/logout")
+    def logout():
+        session.pop("admin_at", None)
+        flash("已登出", "ok")
+        return redirect(url_for("home"), code=303)
+
+    @app.get("/admin")
+    @admin_required
+    def admin():
+        try:
+            club = store.load(data)
+        except ClubError as exc:
+            return render_template("error.html", message=str(exc)), 500
+        return render_template("admin.html", club=club)
 
     @app.post("/join")
     def join():

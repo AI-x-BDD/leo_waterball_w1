@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}主辦人管理 - {{ club.name }}{% endblock %}
+{% block content %}
+<div class="admin-bar">
+  <a href="{{ url_for('home') }}">← 回首頁</a>
+  <form method="post" action="{{ url_for('logout') }}">
+    <button type="submit" class="secondary">登出</button>
+  </form>
+</div>
+<h1>主辦人管理：{{ club.name }}</h1>
+<p class="hint">閒置 30 分鐘會自動登出。離開電腦前請按「登出」。</p>
+{% endblock %}

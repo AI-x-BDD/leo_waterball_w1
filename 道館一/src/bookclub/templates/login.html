@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}主辦人登入{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('home') }}">← 回首頁</a></p>
+{% if club.admin_password_hash %}
+<h1>主辦人登入</h1>
+<form method="post" action="{{ url_for('login') }}" class="stack">
+  <label>主辦人密碼 <input type="password" name="password" required autofocus></label>
+  <button type="submit">登入</button>
+</form>
+{% else %}
+<h1>設定主辦人密碼</h1>
+<p>這個讀書會還沒有主辦人密碼，請先設定。設定後只有知道密碼的人能管理場次和成員。</p>
+<form method="post" action="{{ url_for('set_password') }}" class="stack">
+  <label>主辦人密碼（至少 6 個字元）<input type="password" name="password" required minlength="6"></label>
+  <label>再輸入一次密碼 <input type="password" name="confirm" required minlength="6"></label>
+  <button type="submit">設定並登入</button>
+</form>
+{% endif %}
+{% endblock %}

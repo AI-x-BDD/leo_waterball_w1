@@ -1,0 +1,148 @@
+from datetime import datetime, timedelta
+
+import pytest
+
+from bookclub import store
+from bookclub.club import Club
+from bookclub.web import create_app
+
+NOW = datetime(2026, 12, 15, 12, 0)
+
+
+class Clock:
+    def __init__(self):
+        self.t = NOW
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def data(tmp_path):
+    return tmp_path / "club.json"
+
+
+@pytest.fixture
+def clock():
+    return Clock()
+
+
+@pytest.fixture
+def client(data, clock):
+    app = create_app(data, now=clock)
+    app.testing = True
+    return app.test_client()
+
+
+def setup_club(client, name="週三讀書會", pw="secret1", confirm=None):
+    return client.post(
+        "/setup",
+        data={"name": name, "password": pw, "confirm": pw if confirm is None else confirm},
+        follow_redirects=True,
+    )
+
+
+def text(resp):
+    return resp.get_data(as_text=True)
+
+
+# 建立讀書會
+
+
+def test_home_without_club_offers_setup_form(client):
+    html = text(client.get("/"))
+    assert 'action="/setup"' in html
+
+
+def test_setup_creates_club_with_hashed_password_and_logs_in(client, data):
+    resp = setup_club(client)
+    assert "主辦人管理" in text(resp)
+    saved = data.read_text(encoding="utf-8")
+    assert "週三讀書會" in saved
+    assert "secret1" not in saved
+    assert store.load(data).admin_password_hash
+
+
+def test_setup_refuses_when_club_exists(client, data):
+    store.save(Club(name="A"), data)
+    html = text(setup_club(client, name="B"))
+    assert "已經建立" in html
+    assert store.load(data).name == "A"
+
+
+def test_setup_requires_name_and_matching_password(client, data):
+    assert "名稱不能是空白" in text(setup_club(client, name="  "))
+    assert "兩次輸入的密碼不一樣" in text(setup_club(client, confirm="other"))
+    assert "密碼至少" in text(setup_club(client, pw="abc"))
+    assert not data.exists()
+
+
+# 登入、登出
+
+
+def logged_in_club(client):
+    setup_club(client)
+    client.post("/admin/logout")
+
+
+def test_admin_requires_login(client):
+    logged_in_club(client)
+    resp = client.get("/admin")
+    assert resp.status_code == 303
+    assert resp.headers["Location"].endswith("/admin/login")
+
+
+def test_login_with_wrong_password_is_rejected(client):
+    logged_in_club(client)
+    html = text(client.post("/admin/login", data={"password": "nope"}, follow_redirects=True))
+    assert "密碼不對" in html
+    assert client.get("/admin").status_code == 303
+
+
+def test_login_and_logout(client):
+    logged_in_club(client)
+    html = text(client.post("/admin/login", data={"password": "secret1"}, follow_redirects=True))
+    assert "主辦人管理" in html
+    assert client.get("/admin").status_code == 200
+    client.post("/admin/logout")
+    assert client.get("/admin").status_code == 303
+
+
+def test_login_expires_after_30_minutes(client, clock):
+    setup_club(client)
+    clock.t = NOW + timedelta(minutes=29)
+    assert client.get("/admin").status_code == 200
+    clock.t = NOW + timedelta(minutes=29 + 31)
+    assert client.get("/admin").status_code == 303
+
+
+def test_session_cookie_is_samesite_lax(client):
+    resp = client.post("/setup", data={"name": "c", "password": "secret1", "confirm": "secret1"})
+    assert "SameSite=Lax" in resp.headers["Set-Cookie"]
+
+
+# CLI 建立、還沒有密碼的資料檔
+
+
+def test_club_without_password_asks_to_set_one(client, data):
+    store.save(Club(name="c"), data)
+    html = text(client.get("/admin/login"))
+    assert "設定主辦人密碼" in html
+    resp = client.post(
+        "/admin/password", data={"password": "secret1", "confirm": "secret1"}, follow_redirects=True
+    )
+    assert "主辦人管理" in text(resp)
+    assert store.load(data).admin_password_hash
+
+
+def test_cannot_overwrite_existing_password(client, data):
+    setup_club(client)
+    client.post("/admin/logout")
+    before = store.load(data).admin_password_hash
+    html = text(
+        client.post(
+            "/admin/password", data={"password": "hacked1", "confirm": "hacked1"}, follow_redirects=True
+        )
+    )
+    assert "已經設定過" in html
+    assert store.load(data).admin_password_hash == before

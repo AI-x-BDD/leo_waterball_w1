@@ -52,6 +52,8 @@ class Club:
     name: str
     members: list[Member] = field(default_factory=list)
     sessions: list[Session] = field(default_factory=list)
+    # 主辦人密碼的雜湊值（不是密碼本身）；CLI 建立的舊資料檔沒有
+    admin_password_hash: str | None = None
 
     def find(self, name: str) -> Member | None:
         name = name.strip()
@@ -189,6 +191,7 @@ class Club:
     def to_dict(self) -> dict:
         return {
             "name": self.name,
+            "admin_password_hash": self.admin_password_hash,
             "members": [
                 {
                     "name": m.name,
@@ -219,6 +222,7 @@ class Club:
     def from_dict(cls, data: dict) -> Club:
         return cls(
             name=data["name"],
+            admin_password_hash=data.get("admin_password_hash"),
             members=[
                 Member(
                     name=m["name"],

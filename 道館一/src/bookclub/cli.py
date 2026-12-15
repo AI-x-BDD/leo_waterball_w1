@@ -41,7 +41,9 @@ def _parser() -> argparse.ArgumentParser:
     at_help = "日期時間，格式 YYYY-MM-DD HH:MM，例如 \"2026-12-23 20:00\""
     s = sub.add_parser("schedule", help="排定一場讀書會")
     s.add_argument("chapter", help="這場要讀的章節，例如 第3章")
-    s.add_argument("--at", required=True, help=at_help)
+    s.add_argument(
+        "--at", help=at_help + "。省略時排在最晚一場的一週後、同一時間"
+    )
 
     sub.add_parser("next", help="查下一場的時間和章節")
 
@@ -121,7 +123,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "list":
             _list(club, args.all)
         elif args.command == "schedule":
-            session = club.schedule(args.chapter, _parse_at(args.at), now)
+            start = (
+                _parse_at(args.at) if args.at else club.default_next_start(now)
+            )
+            session = club.schedule(args.chapter, start, now)
             store.save(club, path)
             print("已排定" + _describe(session))
         elif args.command == "next":

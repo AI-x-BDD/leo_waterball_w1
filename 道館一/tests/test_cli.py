@@ -109,10 +109,19 @@ def test_schedule_and_next_flow(data, capsys):
     assert "第4章" not in out
 
 
-def test_schedule_requires_time_for_now(data, capsys):
+def test_schedule_without_time_goes_one_week_after_latest(data, capsys):
     run(data, "init", "c")
-    with pytest.raises(SystemExit):
-        run(data, "schedule", "第3章")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00")
+    capsys.readouterr()
+    assert run(data, "schedule", "第4章") == 0
+    assert "2099-01-14（三）20:00" in capsys.readouterr().out
+
+
+def test_first_schedule_without_time_explains_what_to_do(data, capsys):
+    run(data, "init", "c")
+    capsys.readouterr()
+    assert run(data, "schedule", "第3章") == 1
+    assert "--at" in capsys.readouterr().err
 
 
 def test_bad_datetime_format_is_explained(data, capsys):

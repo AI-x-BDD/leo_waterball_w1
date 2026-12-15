@@ -136,3 +136,39 @@ def test_round_trip_dict_with_sessions():
 def test_old_data_without_sessions_still_loads():
     club = Club.from_dict({"name": "c", "members": []})
     assert club.sessions == []
+
+
+# 不指定時間時：排在最晚一場的一週後、同一時間
+
+
+def test_default_start_is_one_week_after_latest_session():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW)
+    assert club.default_next_start(NOW) == WED2
+
+
+def test_default_start_uses_latest_not_last_inserted():
+    club = Club(name="c")
+    club.schedule("第4章", WED2, now=NOW)
+    club.schedule("第3章", WED1, now=NOW)
+    assert club.default_next_start(NOW) == WED3
+
+
+def test_default_start_counts_cancelled_session_as_a_used_week():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW)
+    club.schedule("第4章", WED2, now=NOW)
+    club.cancel(2)
+    assert club.default_next_start(NOW) == WED3
+
+
+def test_default_start_rolls_forward_past_now():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW)
+    later = datetime(2027, 1, 1, 9, 0)  # 已經過了好幾週
+    assert club.default_next_start(later) == datetime(2027, 1, 6, 20, 0)
+
+
+def test_default_start_without_any_session_is_error():
+    with pytest.raises(ClubError, match="--at"):
+        Club(name="c").default_next_start(NOW)

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+
+
+CYCLE = timedelta(weeks=1)
 
 
 class ClubError(Exception):
@@ -122,6 +125,16 @@ class Club:
             (s for s in self.sessions if not s.cancelled and s.start > now),
             key=lambda s: s.start,
         )
+
+    def default_next_start(self, now: datetime) -> datetime:
+        """沒指定時間時的預設：最晚一場（取消的也算佔掉一週）的一週後、同一時間。
+        算出來已經過了，就一週一週往後推到未來。"""
+        if not self.sessions:
+            raise ClubError("還沒有任何場次，第一場請用 --at 指定時間。")
+        start = max(s.start for s in self.sessions) + CYCLE
+        while start <= now:
+            start += CYCLE
+        return start
 
     def next_session(self, now: datetime) -> Session | None:
         upcoming = self.upcoming_sessions(now)

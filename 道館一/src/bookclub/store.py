@@ -12,7 +12,7 @@ from .club import Club, ClubError
 def load(path: Path) -> Club:
     if not path.exists():
         raise ClubError(
-            f"找不到資料檔 {path}。請先執行 `bookclub init <讀書會名稱>` 建立讀書會。"
+            f"找不到資料檔 {path}。請先在網頁首頁建立讀書會。"
         )
     try:
         return Club.from_dict(json.loads(path.read_text(encoding="utf-8")))

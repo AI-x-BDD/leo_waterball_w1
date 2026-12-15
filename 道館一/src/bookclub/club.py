@@ -1,4 +1,4 @@
-"""讀書會與成員的領域邏輯。不碰檔案，也不碰命令列。"""
+"""讀書會、成員與場次的領域邏輯。不碰檔案，也不碰網頁。"""
 
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ class Club:
     ) -> Session:
         """改時間、地點或兩者；沒給的那項維持原樣。"""
         if start is None and place is None:
-            raise ClubError("請指定要改的時間或地點（--at 或 --place）。")
+            raise ClubError("請指定要改的時間或地點。")
         session = self._session(number)
         if start is not None:
             self._check_slot(start, now, ignore=session)

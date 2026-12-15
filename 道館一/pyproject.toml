@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bookclub"
 version = "0.1.0"
-description = "讀書會管理命令列工具"
+description = "讀書會管理工具（本機網頁）"
 requires-python = ">=3.10"
 dependencies = ["flask>=3"]
 
@@ -13,7 +13,6 @@ dependencies = ["flask>=3"]
 dev = ["pytest"]
 
 [project.scripts]
-bookclub = "bookclub.cli:main"
 bookclub-web = "bookclub.web:main"
 
 [tool.setuptools.packages.find]

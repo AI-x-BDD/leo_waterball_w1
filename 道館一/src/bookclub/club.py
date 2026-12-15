@@ -43,6 +43,7 @@ class Session:
     start: datetime
     chapter: str
     cancelled: bool = False
+    place: str | None = None
 
 
 @dataclass
@@ -98,20 +99,38 @@ class Club:
             if s is not ignore and not s.cancelled and s.start == start:
                 raise ClubError(f"{start:%Y-%m-%d %H:%M} 已經有第 {s.number} 場了。")
 
-    def schedule(self, chapter: str, start: datetime, now: datetime) -> Session:
+    def schedule(
+        self, chapter: str, start: datetime, now: datetime, place: str | None = None
+    ) -> Session:
+        """place 為 None 時沿用最晚一場的地點；給空字串代表不寫地點。"""
         chapter = chapter.strip()
         if not chapter:
             raise ClubError("章節不能是空白。")
         self._check_slot(start, now)
+        if place is None and self.sessions:
+            place = max(self.sessions, key=lambda s: s.start).place
         number = max((s.number for s in self.sessions), default=0) + 1
-        session = Session(number, start, chapter)
+        session = Session(number, start, chapter, place=_clean(place))
         self.sessions.append(session)
         return session
 
-    def reschedule(self, number: int, start: datetime, now: datetime) -> Session:
+    def reschedule(
+        self,
+        number: int,
+        start: datetime | None = None,
+        *,
+        now: datetime,
+        place: str | None = None,
+    ) -> Session:
+        """改時間、地點或兩者；沒給的那項維持原樣。"""
+        if start is None and place is None:
+            raise ClubError("請指定要改的時間或地點（--at 或 --place）。")
         session = self._session(number)
-        self._check_slot(start, now, ignore=session)
-        session.start = start
+        if start is not None:
+            self._check_slot(start, now, ignore=session)
+            session.start = start
+        if place is not None:
+            session.place = _clean(place)
         return session
 
     def cancel(self, number: int) -> Session:
@@ -162,6 +181,7 @@ class Club:
                     "start": s.start.isoformat(timespec="minutes"),
                     "chapter": s.chapter,
                     "cancelled": s.cancelled,
+                    "place": s.place,
                 }
                 for s in self.sessions
             ],
@@ -190,8 +210,14 @@ class Club:
                     start=datetime.fromisoformat(s["start"]),
                     chapter=s["chapter"],
                     cancelled=s["cancelled"],
+                    place=s.get("place"),  # 舊版資料檔沒有地點
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])
             ],
         )
+
+
+def _clean(text: str | None) -> str | None:
+    text = (text or "").strip()
+    return text or None

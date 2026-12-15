@@ -171,3 +171,42 @@ def test_cancel_unknown_session_is_error(data, capsys):
     capsys.readouterr()
     assert run(data, "cancel", "9") == 1
     assert "找不到第 9 場" in capsys.readouterr().err
+
+
+def test_place_shown_and_carried_over(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00", "--place", "星巴克 2 樓")
+    run(data, "schedule", "第4章")
+    run(data, "cancel", "1")
+    capsys.readouterr()
+    run(data, "next")
+    out = capsys.readouterr().out
+    assert "第4章" in out
+    assert "星巴克 2 樓" in out
+
+
+def test_reschedule_place_only(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00", "--place", "咖啡廳")
+    assert run(data, "reschedule", "1", "--place", "線上 meet.google.com/abc") == 0
+    capsys.readouterr()
+    run(data, "next")
+    out = capsys.readouterr().out
+    assert "2099-01-07（三）20:00" in out
+    assert "線上 meet.google.com/abc" in out
+
+
+def test_reschedule_without_options_is_error(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00")
+    capsys.readouterr()
+    assert run(data, "reschedule", "1") == 1
+    assert "時間或地點" in capsys.readouterr().err
+
+
+def test_session_without_place_shows_no_place_label(data, capsys):
+    run(data, "init", "c")
+    run(data, "schedule", "第3章", "--at", "2099-01-07 20:00")
+    capsys.readouterr()
+    run(data, "next")
+    assert "地點" not in capsys.readouterr().out

@@ -172,3 +172,64 @@ def test_default_start_rolls_forward_past_now():
 def test_default_start_without_any_session_is_error():
     with pytest.raises(ClubError, match="--at"):
         Club(name="c").default_next_start(NOW)
+
+
+# 地點：選填的一行文字；沒給時沿用最晚一場的地點
+
+
+def test_session_has_no_place_by_default():
+    club = Club(name="c")
+    assert club.schedule("第3章", WED1, now=NOW).place is None
+
+
+def test_schedule_with_place_strips_it():
+    club = Club(name="c")
+    s = club.schedule("第3章", WED1, now=NOW, place="  星巴克 2 樓 ")
+    assert s.place == "星巴克 2 樓"
+
+
+def test_place_carries_over_from_latest_session():
+    club = Club(name="c")
+    club.schedule("第4章", WED2, now=NOW, place="咖啡廳")
+    club.schedule("第3章", WED1, now=NOW, place="圖書館")
+    assert club.schedule("第5章", WED3, now=NOW).place == "咖啡廳"
+
+
+def test_explicit_place_overrides_carry_over():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW, place="咖啡廳")
+    assert club.schedule("第4章", WED2, now=NOW, place="線上").place == "線上"
+
+
+def test_reschedule_can_change_place_only():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW, place="咖啡廳")
+    s = club.reschedule(1, now=NOW, place="線上")
+    assert (s.start, s.place) == (WED1, "線上")
+
+
+def test_reschedule_needs_time_or_place():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW)
+    with pytest.raises(ClubError, match="時間或地點"):
+        club.reschedule(1, now=NOW)
+
+
+def test_round_trip_dict_with_place():
+    club = Club(name="c")
+    club.schedule("第3章", WED1, now=NOW, place="咖啡廳")
+    club.schedule("第4章", WED2, now=NOW)
+    assert Club.from_dict(club.to_dict()).to_dict() == club.to_dict()
+
+
+def test_old_session_data_without_place_still_loads():
+    club = Club.from_dict(
+        {
+            "name": "c",
+            "members": [],
+            "sessions": [
+                {"number": 1, "start": "2026-12-16T20:00", "chapter": "第3章", "cancelled": False}
+            ],
+        }
+    )
+    assert club.sessions[0].place is None

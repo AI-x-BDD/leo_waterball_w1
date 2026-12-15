@@ -44,15 +44,17 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument(
         "--at", help=at_help + "。省略時排在最晚一場的一週後、同一時間"
     )
+    s.add_argument("--place", help="地點，一行文字或線上連結。省略時沿用最晚一場的地點")
 
     sub.add_parser("next", help="查下一場的時間和章節")
 
     s = sub.add_parser("sessions", help="列出接下來的場次")
     s.add_argument("--all", action="store_true", help="連已結束和已取消的場次一起列出")
 
-    s = sub.add_parser("reschedule", help="改某一場的時間（延期）")
+    s = sub.add_parser("reschedule", help="改某一場的時間或地點")
     s.add_argument("number", type=int, help="場次編號")
-    s.add_argument("--at", required=True, help=at_help)
+    s.add_argument("--at", help=at_help)
+    s.add_argument("--place", help="新的地點；給空字串 \"\" 代表清除")
 
     s = sub.add_parser("cancel", help="取消某一場")
     s.add_argument("number", type=int, help="場次編號")
@@ -67,7 +69,8 @@ def _parse_at(text: str) -> datetime:
 
 
 def _describe(s: Session) -> str:
-    return f"第 {s.number} 場：{s.start:%Y-%m-%d}（{WEEKDAYS[s.start.weekday()]}）{s.start:%H:%M}，讀 {s.chapter}"
+    text = f"第 {s.number} 場：{s.start:%Y-%m-%d}（{WEEKDAYS[s.start.weekday()]}）{s.start:%H:%M}，讀 {s.chapter}"
+    return text + (f"，地點：{s.place}" if s.place else "")
 
 
 def _sessions(club: Club, now: datetime, show_all: bool) -> None:
@@ -126,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
             start = (
                 _parse_at(args.at) if args.at else club.default_next_start(now)
             )
-            session = club.schedule(args.chapter, start, now)
+            session = club.schedule(args.chapter, start, now, place=args.place)
             store.save(club, path)
             print("已排定" + _describe(session))
         elif args.command == "next":
@@ -138,9 +141,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "sessions":
             _sessions(club, now, args.all)
         elif args.command == "reschedule":
-            session = club.reschedule(args.number, _parse_at(args.at), now)
+            session = club.reschedule(
+                args.number,
+                _parse_at(args.at) if args.at else None,
+                now=now,
+                place=args.place,
+            )
             store.save(club, path)
-            print("已改期，" + _describe(session))
+            print("已更新，" + _describe(session))
         elif args.command == "cancel":
             session = club.cancel(args.number)
             store.save(club, path)

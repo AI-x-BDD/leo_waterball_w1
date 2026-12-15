@@ -7,15 +7,20 @@ name = "bookclub"
 version = "0.1.0"
 description = "讀書會管理命令列工具"
 requires-python = ">=3.10"
+dependencies = ["flask>=3"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [project.scripts]
 bookclub = "bookclub.cli:main"
+bookclub-web = "bookclub.web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+bookclub = ["templates/*.html", "static/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

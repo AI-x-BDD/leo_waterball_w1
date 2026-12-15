@@ -9,4 +9,55 @@
 </div>
 <h1>主辦人管理：{{ club.name }}</h1>
 <p class="hint">閒置 30 分鐘會自動登出。離開電腦前請按「登出」。</p>
+
+<section class="card">
+  <h2>排新的一場</h2>
+  <form method="post" action="{{ url_for('admin_schedule') }}" class="stack">
+    <label>章節 <input name="chapter" required placeholder="例如 第3章"></label>
+    <label>日期 <input type="date" name="date"></label>
+    <label>時間 <input type="time" name="time"></label>
+    <label>地點 <input name="place" placeholder="不填就沿用上一場的地點"></label>
+    <p class="hint">日期不填：排在最晚一場的一週後、同一時間。</p>
+    <button type="submit">排定</button>
+  </form>
+</section>
+
+<section>
+  <h2>接下來的場次</h2>
+  {% for s in upcoming %}
+  <div class="card session-edit">
+    <p><strong>第 {{ s.number }} 場</strong>：讀 {{ s.chapter }}　已報名 {{ s.attendees | length }} 人</p>
+    <form method="post" action="{{ url_for('admin_reschedule', number=s.number) }}">
+      <input type="date" name="date" value="{{ s.start.strftime('%Y-%m-%d') }}" required aria-label="日期">
+      <input type="time" name="time" value="{{ s.start.strftime('%H:%M') }}" required aria-label="時間">
+      <input name="place" value="{{ s.place or '' }}" placeholder="地點" aria-label="地點">
+      <button type="submit">儲存</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_cancel', number=s.number) }}"
+          onsubmit="return confirm('確定要取消第 {{ s.number }} 場嗎？')">
+      <button type="submit" class="danger">取消這一場</button>
+    </form>
+  </div>
+  {% else %}
+  <p>沒有接下來的場次。</p>
+  {% endfor %}
+</section>
+
+<section>
+  <h2>成員（{{ members | length }} 人）</h2>
+  <ul class="members">
+    {% for m in members %}
+    <li>
+      {{ m.name }}
+      <form method="post" action="{{ url_for('admin_remove_member') }}"
+            onsubmit="return confirm('確定要移除這位成員嗎？之後場次的報名也會一起取消。')">
+        <input type="hidden" name="name" value="{{ m.name }}">
+        <button type="submit" class="danger">移除</button>
+      </form>
+    </li>
+    {% else %}
+    <li>還沒有成員。</li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

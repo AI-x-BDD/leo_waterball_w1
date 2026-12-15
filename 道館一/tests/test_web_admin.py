@@ -146,3 +146,102 @@ def test_cannot_overwrite_existing_password(client, data):
     )
     assert "已經設定過" in html
     assert store.load(data).admin_password_hash == before
+
+
+# 管理頁：排場次、改期、取消、移除成員
+
+
+@pytest.fixture
+def admin(client, data):
+    setup_club(client)
+    return client
+
+
+def act(client, path, **form):
+    return text(client.post(path, data=form, follow_redirects=True))
+
+
+def test_admin_actions_require_login(client, data):
+    logged_in_club(client)
+    for path in (
+        "/admin/sessions",
+        "/admin/sessions/1/reschedule",
+        "/admin/sessions/1/cancel",
+        "/admin/members/remove",
+    ):
+        resp = client.post(path, data={"chapter": "x", "name": "x"})
+        assert resp.status_code == 303, path
+        assert resp.headers["Location"].endswith("/admin/login"), path
+    assert store.load(data).sessions == []
+
+
+def test_schedule_with_date_time_place(admin, data):
+    html = act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
+    assert "已排定第 1 場" in html
+    s = store.load(data).sessions[0]
+    assert (s.start, s.chapter, s.place) == (datetime(2026, 12, 16, 20, 0), "第3章", "星巴克")
+
+
+def test_schedule_without_date_goes_one_week_later_with_same_place(admin, data):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
+    act(admin, "/admin/sessions", chapter="第4章", date="", time="", place="")
+    s = store.load(data).sessions[1]
+    assert (s.start, s.place) == (datetime(2026, 12, 23, 20, 0), "星巴克")
+
+
+def test_first_schedule_without_date_is_error(admin, data):
+    html = act(admin, "/admin/sessions", chapter="第3章", date="", time="", place="")
+    assert "第一場請指定" in html
+    assert store.load(data).sessions == []
+
+
+def test_schedule_with_date_but_no_time_is_error(admin, data):
+    html = act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="", place="")
+    assert "日期和時間" in html
+
+
+def test_schedule_bad_date_is_error_not_crash(admin):
+    html = act(admin, "/admin/sessions", chapter="第3章", date="下週三", time="20:00", place="")
+    assert "日期和時間" in html
+
+
+def test_reschedule_time_and_place(admin, data):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
+    html = act(admin, "/admin/sessions/1/reschedule", date="2026-12-17", time="19:30", place="線上")
+    assert "已更新第 1 場" in html
+    s = store.load(data).sessions[0]
+    assert (s.start, s.place) == (datetime(2026, 12, 17, 19, 30), "線上")
+
+
+def test_reschedule_clearing_place(admin, data):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
+    act(admin, "/admin/sessions/1/reschedule", date="2026-12-16", time="20:00", place="")
+    assert store.load(data).sessions[0].place is None
+
+
+def test_cancel_session(admin, data):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="")
+    html = act(admin, "/admin/sessions/1/cancel")
+    assert "已取消第 1 場" in html
+    assert store.load(data).sessions[0].cancelled
+
+
+def test_remove_member_clears_upcoming_registration(admin, data, clock):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="")
+    admin.post("/join", data={"name": "小明"})
+    admin.post("/sessions/1/register", data={"name": "小明"})
+    html = act(admin, "/admin/members/remove", name="小明")
+    assert "已移除：小明" in html
+    club = store.load(data)
+    assert club.active_members() == []
+    assert club.sessions[0].attendees == []
+
+
+def test_admin_page_lists_sessions_and_members(admin, data):
+    act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
+    admin.post("/join", data={"name": "小明"})
+    html = text(admin.get("/admin"))
+    assert "第3章" in html
+    assert 'value="2026-12-16"' in html
+    assert 'value="20:00"' in html
+    assert "小明" in html

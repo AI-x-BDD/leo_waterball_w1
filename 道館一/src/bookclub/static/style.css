@@ -34,3 +34,8 @@ form.stack { flex-direction: column; align-items: stretch; max-width: 22rem; }
 form.stack label { display: flex; flex-direction: column; gap: 0.25rem; }
 .admin-bar { display: flex; justify-content: space-between; align-items: center; }
 footer { margin-top: 3rem; font-size: 0.9rem; }
+button.danger { background: #b3402f; }
+.session-edit { margin-bottom: 1rem; }
+.session-edit form { margin: 0.5rem 0; }
+.members { list-style: none; padding: 0; }
+.members li { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid #ddd; }

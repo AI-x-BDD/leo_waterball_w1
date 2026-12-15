@@ -121,7 +121,7 @@ def test_first_schedule_without_time_explains_what_to_do(data, capsys):
     run(data, "init", "c")
     capsys.readouterr()
     assert run(data, "schedule", "第3章") == 1
-    assert "--at" in capsys.readouterr().err
+    assert "第一場請指定" in capsys.readouterr().err
 
 
 def test_bad_datetime_format_is_explained(data, capsys):

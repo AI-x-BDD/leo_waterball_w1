@@ -170,7 +170,7 @@ def test_default_start_rolls_forward_past_now():
 
 
 def test_default_start_without_any_session_is_error():
-    with pytest.raises(ClubError, match="--at"):
+    with pytest.raises(ClubError, match="第一場請指定"):
         Club(name="c").default_next_start(NOW)
 
 
@@ -326,3 +326,15 @@ def test_old_session_data_without_attendees_still_loads():
         }
     )
     assert club.sessions[0].attendees == []
+
+
+def test_removing_member_drops_their_upcoming_registrations_only():
+    club = club_with_member()
+    club.schedule("第4章", WED2, now=NOW)
+    club.register(1, "小明", now=NOW)
+    club.register(2, "小明", now=NOW)
+    club.register(2, "小華", now=NOW)
+    # 第 1 場已經結束後才移除：第 1 場的紀錄保留，第 2 場的報名清掉
+    club.remove_member("小明", today=WED1.date(), now=WED1)
+    assert club.sessions[0].attendees == ["小明"]
+    assert club.sessions[1].attendees == ["小華"]

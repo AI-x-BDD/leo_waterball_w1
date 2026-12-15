@@ -73,7 +73,10 @@ class Club:
         member.periods.append(Period(joined=today))
         return True
 
-    def remove_member(self, name: str, today: date) -> None:
+    def remove_member(
+        self, name: str, today: date, now: datetime | None = None
+    ) -> None:
+        """標記離開。給了 now 時，順便清掉此人在之後場次的報名。"""
         name = name.strip()
         member = self.find(name)
         if member is None:
@@ -81,6 +84,10 @@ class Club:
         if not member.active:
             raise ClubError(f"「{name}」已經離開了。")
         member.periods[-1].left = today
+        if now is not None:
+            for s in self.sessions:
+                if s.start > now and name in s.attendees:
+                    s.attendees.remove(name)
 
     def active_members(self) -> list[Member]:
         return sorted(
@@ -178,7 +185,7 @@ class Club:
         """沒指定時間時的預設：最晚一場（取消的也算佔掉一週）的一週後、同一時間。
         算出來已經過了，就一週一週往後推到未來。"""
         if not self.sessions:
-            raise ClubError("還沒有任何場次，第一場請用 --at 指定時間。")
+            raise ClubError("還沒有任何場次，第一場請指定日期和時間。")
         start = max(s.start for s in self.sessions) + CYCLE
         while start <= now:
             start += CYCLE

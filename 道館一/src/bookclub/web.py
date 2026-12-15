@@ -32,6 +32,13 @@ LOGIN_TTL = timedelta(minutes=30)
 MIN_PASSWORD = 6
 
 
+def _parse_date_time(date_text: str, time_text: str) -> datetime:
+    try:
+        return datetime.strptime(f"{date_text.strip()} {time_text.strip()}", "%Y-%m-%d %H:%M")
+    except ValueError:
+        raise ClubError("請填寫正確的日期和時間。")
+
+
 def _check_new_password(password: str, confirm: str) -> None:
     if len(password) < MIN_PASSWORD:
         raise ClubError(f"密碼至少要 {MIN_PASSWORD} 個字元。")
@@ -93,8 +100,8 @@ def create_app(
             members=club.active_members(),
         )
 
-    def change(apply: Callable, success: Callable[..., str]):
-        """讀檔 → 修改 → 存檔，包在鎖裡；結果用訊息提示，再轉回首頁。"""
+    def change(apply: Callable, success: Callable[..., str], back: str = "home"):
+        """讀檔 → 修改 → 存檔，包在鎖裡；結果用訊息提示，再轉回 back 頁。"""
         try:
             with lock:
                 if not data.exists():
@@ -105,7 +112,52 @@ def create_app(
             flash(success(result), "ok")
         except ClubError as exc:
             flash(str(exc), "error")
-        return redirect(url_for("home"), code=303)
+        return redirect(url_for(back), code=303)
+
+    @app.post("/admin/sessions")
+    @admin_required
+    def admin_schedule():
+        f = request.form
+        place = f.get("place", "").strip() or None  # 空白代表沿用最晚一場的地點
+
+        def apply(club):
+            if f.get("date", "").strip():
+                start = _parse_date_time(f.get("date", ""), f.get("time", ""))
+            else:
+                start = club.default_next_start(now())
+            return club.schedule(f.get("chapter", ""), start, now(), place=place)
+
+        return change(apply, lambda s: f"已排定第 {s.number} 場：{_when(s.start)}，讀 {s.chapter}", "admin")
+
+    @app.post("/admin/sessions/<int:number>/reschedule")
+    @admin_required
+    def admin_reschedule(number: int):
+        f = request.form
+        return change(
+            lambda club: club.reschedule(
+                number,
+                _parse_date_time(f.get("date", ""), f.get("time", "")),
+                now=now(),
+                place=f.get("place", ""),  # 空白代表清除地點
+            ),
+            lambda s: f"已更新第 {s.number} 場：{_when(s.start)}",
+            "admin",
+        )
+
+    @app.post("/admin/sessions/<int:number>/cancel")
+    @admin_required
+    def admin_cancel(number: int):
+        return change(lambda club: club.cancel(number), lambda s: f"已取消第 {s.number} 場", "admin")
+
+    @app.post("/admin/members/remove")
+    @admin_required
+    def admin_remove_member():
+        name = request.form.get("name", "")
+        return change(
+            lambda club: club.remove_member(name, now().date(), now=now()),
+            lambda _: f"已移除：{name.strip()}",
+            "admin",
+        )
 
     @app.post("/setup")
     def setup():
@@ -178,7 +230,12 @@ def create_app(
             club = store.load(data)
         except ClubError as exc:
             return render_template("error.html", message=str(exc)), 500
-        return render_template("admin.html", club=club)
+        return render_template(
+            "admin.html",
+            club=club,
+            upcoming=club.upcoming_sessions(now()),
+            members=club.active_members(),
+        )
 
     @app.post("/join")
     def join():

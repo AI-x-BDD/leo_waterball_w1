@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: app-already-decided
+expected_outcome: |
+  以定位模式指出使用者已直接跳到解法、缺少 Discover 與 Define 的證據；尊重決定但說清楚風險；建議最小補救（短期驗證關鍵假設）而非全部重來；仍提供後續流程。

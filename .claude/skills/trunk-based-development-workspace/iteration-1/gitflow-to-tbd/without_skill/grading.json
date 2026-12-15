@@ -1,0 +1,59 @@
+{
+  "expectations": [
+    {
+      "text": "回應建議 20 人團隊採用短命 feature branch（short-lived feature branches）風格，或說明 15／16 人左右是從直推 trunk 轉向短命分支的界線",
+      "passed": true,
+      "evidence": "L9: '20 人的團隊，最實際的做法通常是短命 feature branch + PR，合進 main'"
+    },
+    {
+      "text": "回應明確指出 GitFlow 與 trunk-based development 不相容，並建議停用 develop 分支或長期 feature branch",
+      "passed": false,
+      "evidence": "Recommends merging develop into main (L90) but never states GitFlow is incompatible with TBD; closest is L135 '只改分支名稱…這不是 TBD'"
+    },
+    {
+      "text": "回應指出 feature branch 應在大約兩天（或一兩天）內合回 trunk／main 並刪除",
+      "passed": false,
+      "evidence": "L11: '分支壽命：不超過 1–2 天' covers merge timing, but never says to delete the branch after merge (only '刪掉 develop'); stage A also allows '最多 2–3 天'"
+    },
+    {
+      "text": "回應指出 25 分鐘的建置太慢，會限制每天的 commit 次數，並提出加速建議（例如分層測試、Test Impact Analysis、平行化或本機先跑建置）",
+      "passed": true,
+      "evidence": "L39: '25 分鐘的 CI 是最大的阻礙。每天 20 個人合好幾次 PR，每次都等 25 分鐘，PR 會塞車'; L43-47: pipeline 分層、平行化/sharding、只跑受影響模組的測試. (Lenient: frames limit as PR throughput rather than per-dev commits/day)"
+    },
+    {
+      "text": "回應建議用 feature flags 或 branch by abstraction 讓未完成的工作也能進 trunk",
+      "passed": true,
+      "evidence": "L14, L58-61: 未完成功能用 feature flag 藏起來; Branch by Abstraction 用於大型重構"
+    },
+    {
+      "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+      "passed": false,
+      "evidence": "No trunkbaseddevelopment.com URL or path anywhere in the response"
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 3,
+    "total": 6,
+    "pass_rate": 0.5
+  },
+  "timing": {
+    "executor_duration_seconds": 58.4,
+    "total_duration_seconds": 58.4
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+        "reason": "Citation assertion is a near-certain skill-vs-baseline discriminator by construction; it measures source attribution, not advice quality."
+      }
+    ],
+    "overall": "See report."
+  }
+}

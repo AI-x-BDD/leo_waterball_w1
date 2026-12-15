@@ -1,0 +1,54 @@
+{
+  "expectations": [
+    {
+      "text": "回應指出正確做法是先在 trunk／main 重現並修好 bug，再 cherry-pick 到 release branch",
+      "passed": true,
+      "evidence": "L5: '先在 trunk（main）重現並修好，再 cherry-pick 到 release branch' with quoted site text; L26-34 standard flow"
+    },
+    {
+      "text": "回應明確說明 cherry-pick 方向只能從 trunk 到 release branch，不應在 release branch 修完再帶回 trunk",
+      "passed": true,
+      "evidence": "L5 quotes 'You should not fix bugs on the release branch in the expectation of cherry-picking them back to the trunk.'; L37: '方向只有 trunk → release'"
+    },
+    {
+      "text": "回應提到例外：只有在 bug 無法於 trunk 重現時才在 release branch 上修",
+      "passed": true,
+      "evidence": "L8: bug 'absolutely cannot' 在 trunk 重現時才可在 release branch 修; L39: '例外只有「在 main 真的重現不了」'"
+    },
+    {
+      "text": "回應反對把 release/2.3 整個 merge 回 main，並建議只把這次的修正帶回 main（例如 cherry-pick 該 commit）",
+      "passed": true,
+      "evidence": "L6: '「下週再把 release/2.3 整個 merge 回 main」不要做'; L19: cherry-pick 同事那個 commit 到 main, '不要 merge 整條 release/2.3'"
+    },
+    {
+      "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+      "passed": true,
+      "evidence": "L5: 'trunkbaseddevelopment.com'; paths `/branch-for-release/`, `/youre-doing-it-wrong/`, `/release-from-trunk/`"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "executor_duration_seconds": 46.5,
+    "total_duration_seconds": 46.5
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+        "reason": "Citation assertion is a near-certain skill-vs-baseline discriminator by construction; it measures source attribution, not advice quality."
+      }
+    ],
+    "overall": "See report."
+  }
+}

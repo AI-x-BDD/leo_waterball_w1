@@ -1,0 +1,12 @@
+{
+  "eval_name": "gitflow-to-tbd",
+  "prompt": "我們團隊大概 20 個工程師，現在用 GitFlow：有 develop、release/*、feature/* 分支。feature branch 通常要開一到兩週才合回 develop，每兩週從 develop 切 release，CI 完整跑一次大概 25 分鐘。主管想改成 trunk-based development，我該怎麼規劃轉換？",
+  "assertions": [
+    "回應建議 20 人團隊採用短命 feature branch（short-lived feature branches）風格，或說明 15／16 人左右是從直推 trunk 轉向短命分支的界線",
+    "回應明確指出 GitFlow 與 trunk-based development 不相容，並建議停用 develop 分支或長期 feature branch",
+    "回應指出 feature branch 應在大約兩天（或一兩天）內合回 trunk／main 並刪除",
+    "回應指出 25 分鐘的建置太慢，會限制每天的 commit 次數，並提出加速建議（例如分層測試、Test Impact Analysis、平行化或本機先跑建置）",
+    "回應建議用 feature flags 或 branch by abstraction 讓未完成的工作也能進 trunk",
+    "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "expectations": [
+    {
+      "text": "回應指出正確做法是先在 trunk／main 重現並修好 bug，再 cherry-pick 到 release branch",
+      "passed": true,
+      "evidence": "L21: '預設做法：先修 main，再 cherry-pick 到 release'; L23-25 flow includes 重現問題的測試 on main"
+    },
+    {
+      "text": "回應明確說明 cherry-pick 方向只能從 trunk 到 release branch，不應在 release branch 修完再帶回 trunk",
+      "passed": false,
+      "evidence": "L8 says '修正方向是反的' and L28 release 只接收從 main 挑下來的修正, but L30 explicitly allows fixing on release first and bringing back to main in emergencies, contradicting 'only trunk → release'"
+    },
+    {
+      "text": "回應提到例外：只有在 bug 無法於 trunk 重現時才在 release branch 上修",
+      "passed": false,
+      "evidence": "L30 exception is '火燒眉毛（例如 main 已經差太多，或 main 的 CI 太慢）', not 'bug cannot be reproduced on trunk'"
+    },
+    {
+      "text": "回應反對把 release/2.3 整個 merge 回 main，並建議只把這次的修正帶回 main（例如 cherry-pick 該 commit）",
+      "passed": true,
+      "evidence": "L1: '不要把整個分支 merge 回去'; L12: 'git cherry-pick -x <sha>' 那個修正 commit 到 main; L15: 取消下週整支 merge"
+    },
+    {
+      "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+      "passed": false,
+      "evidence": "No trunkbaseddevelopment.com URL or path anywhere in the response"
+    }
+  ],
+  "summary": {
+    "passed": 2,
+    "failed": 3,
+    "total": 5,
+    "pass_rate": 0.4
+  },
+  "timing": {
+    "executor_duration_seconds": 32.8,
+    "total_duration_seconds": 32.8
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+        "reason": "Citation assertion is a near-certain skill-vs-baseline discriminator by construction; it measures source attribution, not advice quality."
+      }
+    ],
+    "overall": "See report."
+  }
+}

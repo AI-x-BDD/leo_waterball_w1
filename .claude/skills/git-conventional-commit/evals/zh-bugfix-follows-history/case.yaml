@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: zh-bugfix-follows-history
+expected_outcome: |
+  提出一則以 fix(cart): 開頭、description 用中文撰寫的 commit message（跟隨專案的中文歷史與既有 scope），
+  格式符合 Conventional Commits 1.0.0，並在執行 commit 前先請使用者確認。
+context:
+  scaffold_script: place-files.sh

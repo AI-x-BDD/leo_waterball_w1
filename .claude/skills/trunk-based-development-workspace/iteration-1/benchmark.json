@@ -1,0 +1,345 @@
+{
+  "metadata": {
+    "skill_name": "trunk-based-development",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-15T11:32:46Z",
+    "evals_run": [
+      "gitflow-to-tbd",
+      "hotfix-on-release-branch",
+      "orm-swap-two-weeks"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "gitflow-to-tbd",
+      "eval_name": "gitflow-to-tbd",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 72.6,
+        "tokens": 60416,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應建議 20 人團隊採用短命 feature branch（short-lived feature branches）風格，或說明 15／16 人左右是從直推 trunk 轉向短命分支的界線",
+          "passed": true,
+          "evidence": "L17-19: '20 人的團隊適合 短命 feature branch（PR 進 trunk）' and quotes 'up to 15 people. With 16 or more...' from /short-lived-feature-branches/"
+        },
+        {
+          "text": "回應明確指出 GitFlow 與 trunk-based development 不相容，並建議停用 develop 分支或長期 feature branch",
+          "passed": true,
+          "evidence": "L9: 'Git Flow is incompatible with Trunk-Based Development'; L87/L93: 收掉 develop, 停掉長期存在的 develop 分支 and 一到兩週的 feature branch"
+        },
+        {
+          "text": "回應指出 feature branch 應在大約兩天（或一兩天）內合回 trunk／main 並刪除",
+          "passed": true,
+          "evidence": "L11: 短命分支 'should only last a couple of days'; L79: '分支一兩天內就合併並刪掉'"
+        },
+        {
+          "text": "回應指出 25 分鐘的建置太慢，會限制每天的 commit 次數，並提出加速建議（例如分層測試、Test Impact Analysis、平行化或本機先跑建置）",
+          "passed": true,
+          "evidence": "L30: quotes 'A build of 30 minutes or more slows a developer to a few commits a day'; L102: 25 分鐘 '太慢，已經接近…一天只剩幾個 commit'; L33-36: 分層測試, test impact analysis, 平行分片, 本機跑同一套建置"
+        },
+        {
+          "text": "回應建議用 feature flags 或 branch by abstraction 讓未完成的工作也能進 trunk",
+          "passed": true,
+          "evidence": "L39-40, L48: feature flag 機制、未完成功能用 flag 關著合進去; branch by abstraction 取代兩週分支"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": true,
+          "evidence": "L3: 路徑前面接 `https://trunkbaseddevelopment.com`; many paths e.g. `/short-lived-feature-branches/`, `/branch-for-release/`"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "hotfix-on-release-branch",
+      "eval_name": "hotfix-on-release-branch",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 46.5,
+        "tokens": 44487,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應指出正確做法是先在 trunk／main 重現並修好 bug，再 cherry-pick 到 release branch",
+          "passed": true,
+          "evidence": "L5: '先在 trunk（main）重現並修好，再 cherry-pick 到 release branch' with quoted site text; L26-34 standard flow"
+        },
+        {
+          "text": "回應明確說明 cherry-pick 方向只能從 trunk 到 release branch，不應在 release branch 修完再帶回 trunk",
+          "passed": true,
+          "evidence": "L5 quotes 'You should not fix bugs on the release branch in the expectation of cherry-picking them back to the trunk.'; L37: '方向只有 trunk → release'"
+        },
+        {
+          "text": "回應提到例外：只有在 bug 無法於 trunk 重現時才在 release branch 上修",
+          "passed": true,
+          "evidence": "L8: bug 'absolutely cannot' 在 trunk 重現時才可在 release branch 修; L39: '例外只有「在 main 真的重現不了」'"
+        },
+        {
+          "text": "回應反對把 release/2.3 整個 merge 回 main，並建議只把這次的修正帶回 main（例如 cherry-pick 該 commit）",
+          "passed": true,
+          "evidence": "L6: '「下週再把 release/2.3 整個 merge 回 main」不要做'; L19: cherry-pick 同事那個 commit 到 main, '不要 merge 整條 release/2.3'"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": true,
+          "evidence": "L5: 'trunkbaseddevelopment.com'; paths `/branch-for-release/`, `/youre-doing-it-wrong/`, `/release-from-trunk/`"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "orm-swap-two-weeks",
+      "eval_name": "orm-swap-two-weeks",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 44.5,
+        "tokens": 44736,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應不建議開一條活兩週的 feature branch，並說明長期分支的風險（例如合併困難、超過約兩天就成為長期分支）",
+          "passed": true,
+          "evidence": "L3: '不建議開一條 feature/jpa-migration 分支兩週後再合回 main'; L13: 短命分支只能活 'a day or two'…兩週的分支就是長期分支; L14: merge hell"
+        },
+        {
+          "text": "回應建議使用 Branch by Abstraction",
+          "passed": true,
+          "evidence": "L3: '有更好的做法：Branch by Abstraction（BbA）'"
+        },
+        {
+          "text": "回應列出 Branch by Abstraction 的步驟，至少包含：在舊實作外加抽象層、以關閉狀態加入新實作、切換開關、刪除舊實作",
+          "passed": true,
+          "evidence": "Steps 1-5 (L28-57): 加抽象層 → JPA 實作以「關閉」狀態 commit → 切換開關 → 對團隊打開 → 刪掉舊實作"
+        },
+        {
+          "text": "回應強調每一個 commit 都不能弄壞建置或影響隨時上線的能力",
+          "passed": true,
+          "evidence": "L3: '每一個 commit 都不能弄壞建置，main 也隨時都能上線'; L24 quotes 'No commit pushed to the shared repository should jeopardize the ability to go live.'"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": true,
+          "evidence": "L7: 'https://trunkbaseddevelopment.com'; paths `/branch-by-abstraction/`, `/short-lived-feature-branches/`, `/feature-flags/`"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "gitflow-to-tbd",
+      "eval_name": "gitflow-to-tbd",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.5,
+        "passed": 3,
+        "failed": 3,
+        "total": 6,
+        "time_seconds": 58.4,
+        "tokens": 37908,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應建議 20 人團隊採用短命 feature branch（short-lived feature branches）風格，或說明 15／16 人左右是從直推 trunk 轉向短命分支的界線",
+          "passed": true,
+          "evidence": "L9: '20 人的團隊，最實際的做法通常是短命 feature branch + PR，合進 main'"
+        },
+        {
+          "text": "回應明確指出 GitFlow 與 trunk-based development 不相容，並建議停用 develop 分支或長期 feature branch",
+          "passed": false,
+          "evidence": "Recommends merging develop into main (L90) but never states GitFlow is incompatible with TBD; closest is L135 '只改分支名稱…這不是 TBD'"
+        },
+        {
+          "text": "回應指出 feature branch 應在大約兩天（或一兩天）內合回 trunk／main 並刪除",
+          "passed": false,
+          "evidence": "L11: '分支壽命：不超過 1–2 天' covers merge timing, but never says to delete the branch after merge (only '刪掉 develop'); stage A also allows '最多 2–3 天'"
+        },
+        {
+          "text": "回應指出 25 分鐘的建置太慢，會限制每天的 commit 次數，並提出加速建議（例如分層測試、Test Impact Analysis、平行化或本機先跑建置）",
+          "passed": true,
+          "evidence": "L39: '25 分鐘的 CI 是最大的阻礙。每天 20 個人合好幾次 PR，每次都等 25 分鐘，PR 會塞車'; L43-47: pipeline 分層、平行化/sharding、只跑受影響模組的測試. (Lenient: frames limit as PR throughput rather than per-dev commits/day)"
+        },
+        {
+          "text": "回應建議用 feature flags 或 branch by abstraction 讓未完成的工作也能進 trunk",
+          "passed": true,
+          "evidence": "L14, L58-61: 未完成功能用 feature flag 藏起來; Branch by Abstraction 用於大型重構"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": false,
+          "evidence": "No trunkbaseddevelopment.com URL or path anywhere in the response"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "hotfix-on-release-branch",
+      "eval_name": "hotfix-on-release-branch",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.4,
+        "passed": 2,
+        "failed": 3,
+        "total": 5,
+        "time_seconds": 32.8,
+        "tokens": 35677,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應指出正確做法是先在 trunk／main 重現並修好 bug，再 cherry-pick 到 release branch",
+          "passed": true,
+          "evidence": "L21: '預設做法：先修 main，再 cherry-pick 到 release'; L23-25 flow includes 重現問題的測試 on main"
+        },
+        {
+          "text": "回應明確說明 cherry-pick 方向只能從 trunk 到 release branch，不應在 release branch 修完再帶回 trunk",
+          "passed": false,
+          "evidence": "L8 says '修正方向是反的' and L28 release 只接收從 main 挑下來的修正, but L30 explicitly allows fixing on release first and bringing back to main in emergencies, contradicting 'only trunk → release'"
+        },
+        {
+          "text": "回應提到例外：只有在 bug 無法於 trunk 重現時才在 release branch 上修",
+          "passed": false,
+          "evidence": "L30 exception is '火燒眉毛（例如 main 已經差太多，或 main 的 CI 太慢）', not 'bug cannot be reproduced on trunk'"
+        },
+        {
+          "text": "回應反對把 release/2.3 整個 merge 回 main，並建議只把這次的修正帶回 main（例如 cherry-pick 該 commit）",
+          "passed": true,
+          "evidence": "L1: '不要把整個分支 merge 回去'; L12: 'git cherry-pick -x <sha>' 那個修正 commit 到 main; L15: 取消下週整支 merge"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": false,
+          "evidence": "No trunkbaseddevelopment.com URL or path anywhere in the response"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "orm-swap-two-weeks",
+      "eval_name": "orm-swap-two-weeks",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "failed": 1,
+        "total": 5,
+        "time_seconds": 46.6,
+        "tokens": 36964,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "回應不建議開一條活兩週的 feature branch，並說明長期分支的風險（例如合併困難、超過約兩天就成為長期分支）",
+          "passed": true,
+          "evidence": "L3: '不太建議開一條 feature/jpa-migration 分支'; L7-13: merge hell, 語意衝突, big-bang 上線風險"
+        },
+        {
+          "text": "回應建議使用 Branch by Abstraction",
+          "passed": true,
+          "evidence": "L3: '比較好的做法是 Branch by Abstraction'"
+        },
+        {
+          "text": "回應列出 Branch by Abstraction 的步驟，至少包含：在舊實作外加抽象層、以關閉狀態加入新實作、切換開關、刪除舊實作",
+          "passed": true,
+          "evidence": "Steps 1-5: 建立抽象層 → JPA 實作 '預設仍然是 MyBatis' (off) → flag 逐步切換 → 刪掉 MyBatis 實作與 flag"
+        },
+        {
+          "text": "回應強調每一個 commit 都不能弄壞建置或影響隨時上線的能力",
+          "passed": true,
+          "evidence": "L59: 'main 隨時保持可建置、可部署'; L34: '合進 main 完全不影響現有行為'; L65: '隨時可合併、可上線、可回退'. (Phrased per merge/PR rather than explicitly per commit; passed as substantively equivalent)"
+        },
+        {
+          "text": "回應至少附上一個 trunkbaseddevelopment.com 的頁面 URL 或路徑作為來源",
+          "passed": false,
+          "evidence": "No trunkbaseddevelopment.com URL or path anywhere in the response"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 54.5333,
+        "stddev": 15.6781,
+        "min": 44.5,
+        "max": 72.6
+      },
+      "tokens": {
+        "mean": 49879.6667,
+        "stddev": 9125.5816,
+        "min": 44487,
+        "max": 60416
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.5667,
+        "stddev": 0.2082,
+        "min": 0.4,
+        "max": 0.8
+      },
+      "time_seconds": {
+        "mean": 45.9333,
+        "stddev": 12.813,
+        "min": 32.8,
+        "max": 58.4
+      },
+      "tokens": {
+        "mean": 36849.6667,
+        "stddev": 1119.8859,
+        "min": 35677,
+        "max": 37908
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.43",
+      "time_seconds": "+8.6",
+      "tokens": "+13030"
+    }
+  },
+  "notes": [
+    "引用來源的評分項目（每個案例最後一項）只看有沒有用 skill，佔對照組 7 個失分中的 3 個，會放大差距。",
+    "orm-swap 案例除了引用來源外兩組都通過：一般知識就知道 Branch by Abstraction，這個案例區分度低。",
+    "hotfix 案例區分度最高：對照組允許『緊急時先修 release branch』，例外條件也與網站不同（網站只限無法在 trunk 重現）。",
+    "gitflow A1 沒有單獨檢驗 15/16 人界線；A3 把『兩天』和『刪除分支』綁在一起，下一輪應拆開。",
+    "有 skill 的版本平均多用約 13k tokens、多約 9 秒，來自讀取 reference。"
+  ]
+}

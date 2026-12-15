@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ club.name }}{% endblock %}
+{% from "_rsvp.html" import rsvp %}
 {% block content %}
 <h1>{{ club.name }}</h1>
 
@@ -9,6 +10,7 @@
     <p class="when">{{ next_session.start | when }}</p>
     <p>要讀：<strong>{{ next_session.chapter }}</strong></p>
     {% if next_session.place %}<p>地點：{{ next_session.place }}</p>{% endif %}
+    {{ rsvp(next_session, members) }}
   {% else %}
     <p>還沒有排定下一場。</p>
   {% endif %}
@@ -17,9 +19,12 @@
 {% if later %}
 <section id="later">
   <h2>之後的場次</h2>
-  <ul>
+  <ul class="sessions">
     {% for s in later %}
-    <li>{{ s.start | when }}，讀 {{ s.chapter }}{% if s.place %}，地點：{{ s.place }}{% endif %}</li>
+    <li>
+      <p>{{ s.start | when }}，讀 {{ s.chapter }}{% if s.place %}，地點：{{ s.place }}{% endif %}</p>
+      {{ rsvp(s, members) }}
+    </li>
     {% endfor %}
   </ul>
 </section>

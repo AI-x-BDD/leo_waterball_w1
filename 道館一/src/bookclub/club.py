@@ -44,6 +44,7 @@ class Session:
     chapter: str
     cancelled: bool = False
     place: str | None = None
+    attendees: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -138,6 +139,32 @@ class Club:
         session.cancelled = True
         return session
 
+    def _open_session(self, number: int, now: datetime) -> Session:
+        """還能報名或取消報名的場次：存在、沒取消、還沒開始。"""
+        session = self._session(number)
+        if session.start <= now:
+            raise ClubError(f"第 {number} 場已經開始了，不能再更改報名。")
+        return session
+
+    def register(self, number: int, name: str, now: datetime) -> Session:
+        name = name.strip()
+        session = self._open_session(number, now)
+        member = self.find(name)
+        if member is None or not member.active:
+            raise ClubError(f"「{name}」不是目前的成員，請先加入讀書會。")
+        if name in session.attendees:
+            raise ClubError(f"「{name}」已經報名第 {number} 場了。")
+        session.attendees.append(name)
+        return session
+
+    def unregister(self, number: int, name: str, now: datetime) -> Session:
+        name = name.strip()
+        session = self._open_session(number, now)
+        if name not in session.attendees:
+            raise ClubError(f"「{name}」沒有報名第 {number} 場。")
+        session.attendees.remove(name)
+        return session
+
     def upcoming_sessions(self, now: datetime) -> list[Session]:
         """還沒開始、也沒取消的場次，依時間排序。"""
         return sorted(
@@ -182,6 +209,7 @@ class Club:
                     "chapter": s.chapter,
                     "cancelled": s.cancelled,
                     "place": s.place,
+                    "attendees": list(s.attendees),
                 }
                 for s in self.sessions
             ],
@@ -211,6 +239,7 @@ class Club:
                     chapter=s["chapter"],
                     cancelled=s["cancelled"],
                     place=s.get("place"),  # 舊版資料檔沒有地點
+                    attendees=list(s.get("attendees", [])),  # 舊版沒有報名
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])

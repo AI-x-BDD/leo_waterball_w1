@@ -156,3 +156,78 @@ def test_join_before_club_exists_shows_error(data):
     html = join(client_for(data), "小明").get_data(as_text=True)
     assert "還沒有建立讀書會" in html
     assert not data.exists()
+
+
+# 報名某一場
+
+
+def club_file_with_session(data):
+    club = Club(name="c")
+    club.add_member("小明", today=NOW.date())
+    club.add_member("小華", today=NOW.date())
+    club.schedule("第3章", WED1, now=NOW)
+    club.schedule("第4章", WED2, now=NOW)
+    store.save(club, data)
+
+
+def rsvp(client, number, action, name):
+    return client.post(
+        f"/sessions/{number}/{action}", data={"name": name}, follow_redirects=True
+    )
+
+
+def test_register_on_web_shows_name_under_session(data):
+    club_file_with_session(data)
+    html = rsvp(client_for(data), 1, "register", "小明").get_data(as_text=True)
+    assert "小明 已報名第 1 場" in html
+    nxt = html.split('id="next"')[1].split("</section>")[0]
+    assert "已報名（1 人）" in nxt
+    assert "小明" in nxt
+    assert store.load(data).sessions[0].attendees == ["小明"]
+
+
+def test_register_later_session_from_list(data):
+    club_file_with_session(data)
+    html = rsvp(client_for(data), 2, "register", "小華").get_data(as_text=True)
+    later = html.split('id="later"')[1].split("</section>")[0]
+    assert "已報名（1 人）：小華" in later
+
+
+def test_unregister_on_web(data):
+    club_file_with_session(data)
+    client = client_for(data)
+    rsvp(client, 1, "register", "小明")
+    html = rsvp(client, 1, "unregister", "小明").get_data(as_text=True)
+    assert "小明 已取消報名第 1 場" in html
+    assert store.load(data).sessions[0].attendees == []
+
+
+def test_register_error_is_shown(data):
+    club_file_with_session(data)
+    client = client_for(data)
+    rsvp(client, 1, "register", "小明")
+    html = rsvp(client, 1, "register", "小明").get_data(as_text=True)
+    assert "已經報名" in html
+
+
+def test_rsvp_form_offers_current_members_only(data):
+    club_file_with_session(data)
+    club = store.load(data)
+    club.remove_member("小華", today=NOW.date())
+    store.save(club, data)
+    _, html = page(data)
+    nxt = html.split('id="next"')[1].split("</section>")[0]
+    assert '<option value="小明">' in nxt
+    assert '<option value="小華">' not in nxt
+
+
+def test_rsvp_redirects_with_303(data):
+    club_file_with_session(data)
+    resp = client_for(data).post("/sessions/1/register", data={"name": "小明"})
+    assert resp.status_code == 303
+
+
+def test_unknown_rsvp_action_is_404(data):
+    club_file_with_session(data)
+    resp = client_for(data).post("/sessions/1/delete", data={"name": "小明"})
+    assert resp.status_code == 404

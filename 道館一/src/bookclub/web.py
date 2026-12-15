@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, url_for
 
 from . import store
 from .club import ClubError
@@ -49,20 +49,42 @@ def create_app(
             members=club.active_members(),
         )
 
-    @app.post("/join")
-    def join():
-        name = request.form.get("name", "")
+    def change(apply: Callable, success: Callable[..., str]):
+        """讀檔 → 修改 → 存檔，包在鎖裡；結果用訊息提示，再轉回首頁。"""
         try:
             with lock:
                 if not data.exists():
                     raise ClubError("還沒有建立讀書會，請主辦人先建立。")
                 club = store.load(data)
-                rejoined = club.add_member(name, now().date())
+                result = apply(club)
                 store.save(club, data)
-            flash(f"{'歡迎回來' if rejoined else '已加入'}：{name.strip()}", "ok")
+            flash(success(result), "ok")
         except ClubError as exc:
             flash(str(exc), "error")
         return redirect(url_for("home"), code=303)
+
+    @app.post("/join")
+    def join():
+        name = request.form.get("name", "")
+        return change(
+            lambda club: club.add_member(name, now().date()),
+            lambda rejoined: f"{'歡迎回來' if rejoined else '已加入'}：{name.strip()}",
+        )
+
+    @app.post("/sessions/<int:number>/<action>")
+    def rsvp(number: int, action: str):
+        if action not in ("register", "unregister"):
+            abort(404)
+        name = request.form.get("name", "")
+        if action == "register":
+            return change(
+                lambda club: club.register(number, name, now()),
+                lambda _: f"{name.strip()} 已報名第 {number} 場",
+            )
+        return change(
+            lambda club: club.unregister(number, name, now()),
+            lambda _: f"{name.strip()} 已取消報名第 {number} 場",
+        )
 
     return app
 

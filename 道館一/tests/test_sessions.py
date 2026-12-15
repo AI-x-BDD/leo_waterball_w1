@@ -233,3 +233,96 @@ def test_old_session_data_without_place_still_loads():
         }
     )
     assert club.sessions[0].place is None
+
+
+# 報名某一場
+
+
+def club_with_member():
+    club = Club(name="c")
+    club.add_member("小明", today=NOW.date())
+    club.add_member("小華", today=NOW.date())
+    club.schedule("第3章", WED1, now=NOW)
+    return club
+
+
+def test_new_session_has_no_attendees():
+    assert club_with_member().sessions[0].attendees == []
+
+
+def test_register_adds_attendee_in_order():
+    club = club_with_member()
+    club.register(1, " 小華 ", now=NOW)
+    club.register(1, "小明", now=NOW)
+    assert club.sessions[0].attendees == ["小華", "小明"]
+
+
+def test_register_twice_is_error():
+    club = club_with_member()
+    club.register(1, "小明", now=NOW)
+    with pytest.raises(ClubError, match="已經報名"):
+        club.register(1, "小明", now=NOW)
+
+
+def test_register_requires_active_member():
+    club = club_with_member()
+    club.remove_member("小華", today=NOW.date())
+    with pytest.raises(ClubError, match="不是目前的成員"):
+        club.register(1, "小華", now=NOW)
+    with pytest.raises(ClubError, match="不是目前的成員"):
+        club.register(1, "路人", now=NOW)
+
+
+def test_register_cancelled_or_unknown_session_is_error():
+    club = club_with_member()
+    club.cancel(1)
+    with pytest.raises(ClubError, match="已經取消"):
+        club.register(1, "小明", now=NOW)
+    with pytest.raises(ClubError, match="找不到第 9 場"):
+        club.register(9, "小明", now=NOW)
+
+
+def test_register_started_session_is_error():
+    club = club_with_member()
+    with pytest.raises(ClubError, match="已經開始"):
+        club.register(1, "小明", now=WED1)
+
+
+def test_unregister_removes_attendee():
+    club = club_with_member()
+    club.register(1, "小明", now=NOW)
+    club.register(1, "小華", now=NOW)
+    club.unregister(1, "小明", now=NOW)
+    assert club.sessions[0].attendees == ["小華"]
+
+
+def test_unregister_without_registering_is_error():
+    club = club_with_member()
+    with pytest.raises(ClubError, match="沒有報名"):
+        club.unregister(1, "小明", now=NOW)
+
+
+def test_unregister_started_session_is_error():
+    club = club_with_member()
+    club.register(1, "小明", now=NOW)
+    with pytest.raises(ClubError, match="已經開始"):
+        club.unregister(1, "小明", now=WED1)
+
+
+def test_round_trip_dict_with_attendees():
+    club = club_with_member()
+    club.register(1, "小明", now=NOW)
+    assert Club.from_dict(club.to_dict()).to_dict() == club.to_dict()
+
+
+def test_old_session_data_without_attendees_still_loads():
+    club = Club.from_dict(
+        {
+            "name": "c",
+            "members": [],
+            "sessions": [
+                {"number": 1, "start": "2026-12-16T20:00", "chapter": "第3章", "cancelled": False}
+            ],
+        }
+    )
+    assert club.sessions[0].attendees == []

@@ -23,3 +23,10 @@ form { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 input, button { font: inherit; padding: 0.4rem 0.8rem; border-radius: 6px; }
 input { border: 1px solid #bbb; }
 button { border: 0; background: #2f6f4f; color: #fff; cursor: pointer; }
+select { font: inherit; padding: 0.35rem; border-radius: 6px; }
+button.secondary { background: #888; }
+.sessions { list-style: none; padding: 0; }
+.sessions li { background: #fff; border-radius: 8px; padding: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.sessions li p { margin: 0.25rem 0; }
+.attendees { color: #444; }
+.hint { color: #777; }

@@ -33,6 +33,33 @@
       <input name="place" value="{{ s.place or '' }}" placeholder="地點" aria-label="地點">
       <button type="submit">儲存</button>
     </form>
+    {% set report = club.progress_report(s) %}
+    <div class="progress">
+      <p><strong>閱讀進度</strong></p>
+      <ul>
+        {% for key, names in report.items() %}
+        <li>{{ progress_labels[key] }}（{{ names | length }}）{% if names %}：{{ names | join("、") }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if members %}
+      <details>
+        <summary>登記成員傳來的進度</summary>
+        <form method="post" action="{{ url_for('admin_progress', number=s.number) }}" class="stack">
+          {% for m in members %}
+          <label>{{ m.name }}
+            <select name="progress:{{ m.name }}">
+              <option value="">未回報</option>
+              {% for key, label in progress_labels.items() if key != "unreported" %}
+              <option value="{{ key }}"{% if s.progress.get(m.name) == key %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% endfor %}
+          <button type="submit">儲存進度</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
     <form method="post" action="{{ url_for('admin_cancel', number=s.number) }}"
           onsubmit="return confirm('確定要取消第 {{ s.number }} 場嗎？')">
       <button type="submit" class="danger">取消這一場</button>

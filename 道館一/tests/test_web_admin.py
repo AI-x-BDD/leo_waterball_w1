@@ -245,3 +245,50 @@ def test_admin_page_lists_sessions_and_members(admin, data):
     assert 'value="2026-12-16"' in html
     assert 'value="20:00"' in html
     assert "小明" in html
+
+
+# 閱讀進度
+
+
+def setup_session_with_members(client, clock):
+    setup_club(client)
+    for name in ("小明", "小華"):
+        client.post("/join", data={"name": name})
+    client.post("/admin/sessions", data={"chapter": "第3章", "date": "2026-12-16", "time": "20:00"})
+
+
+def test_admin_records_progress_and_sees_summary(client, data, clock):
+    setup_session_with_members(client, clock)
+    resp = client.post(
+        "/admin/sessions/1/progress",
+        data={"progress:小明": "done", "progress:小華": ""},
+        follow_redirects=True,
+    )
+    html = text(resp)
+    assert "已更新第 1 場的閱讀進度" in html
+    assert "讀完（1）：小明" in html
+    assert "未回報（1）：小華" in html
+    assert store.load(data).sessions[0].progress == {"小明": "done"}
+
+
+def test_progress_requires_login(client, data, clock):
+    setup_session_with_members(client, clock)
+    client.post("/admin/logout")
+    resp = client.post("/admin/sessions/1/progress", data={"progress:小明": "done"})
+    assert resp.status_code == 303 and "/admin/login" in resp.headers["Location"]
+    assert store.load(data).sessions[0].progress == {}
+
+
+def test_invalid_progress_shows_error(client, data, clock):
+    setup_session_with_members(client, clock)
+    html = text(client.post(
+        "/admin/sessions/1/progress", data={"progress:小明": "half"}, follow_redirects=True
+    ))
+    assert "不認得的閱讀進度" in html
+    assert store.load(data).sessions[0].progress == {}
+
+
+def test_home_page_does_not_show_progress(client, clock):
+    setup_session_with_members(client, clock)
+    client.post("/admin/sessions/1/progress", data={"progress:小明": "not_started"})
+    assert "還沒開始" not in text(client.get("/"))

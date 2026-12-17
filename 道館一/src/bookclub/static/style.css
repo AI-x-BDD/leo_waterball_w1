@@ -39,3 +39,5 @@ button.danger { background: #b3402f; }
 .session-edit form { margin: 0.5rem 0; }
 .members { list-style: none; padding: 0; }
 .members li { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid #ddd; }
+.progress ul { margin: 0.25rem 0; padding-left: 1.25rem; }
+.progress summary { cursor: pointer; color: #2f6f4f; }

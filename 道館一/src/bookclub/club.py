@@ -8,6 +8,9 @@ from datetime import date, datetime, timedelta
 
 CYCLE = timedelta(weeks=1)
 
+# 閱讀進度只分三種，好填也好比較；沒填代表還沒回報
+PROGRESS = {"done": "讀完", "partial": "讀了一部分", "not_started": "還沒開始"}
+
 
 class ClubError(Exception):
     """使用者操作不合法時拋出，訊息可直接顯示給使用者。"""
@@ -45,6 +48,8 @@ class Session:
     cancelled: bool = False
     place: str | None = None
     attendees: list[str] = field(default_factory=list)
+    # 成員名字 → PROGRESS 的鍵；由主辦人依成員傳來的訊息代填
+    progress: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -86,8 +91,10 @@ class Club:
         member.periods[-1].left = today
         if now is not None:
             for s in self.sessions:
-                if s.start > now and name in s.attendees:
-                    s.attendees.remove(name)
+                if s.start > now:
+                    if name in s.attendees:
+                        s.attendees.remove(name)
+                    s.progress.pop(name, None)
 
     def active_members(self) -> list[Member]:
         return sorted(
@@ -174,6 +181,36 @@ class Club:
         session.attendees.remove(name)
         return session
 
+    def record_progress(
+        self, number: int, entries: dict[str, str], now: datetime
+    ) -> Session:
+        """一次登記多位成員的閱讀進度；狀態給空字串代表改回未回報。
+        有任何一筆不合法就整批不改。"""
+        session = self._open_session(number, now)
+        cleaned = {}
+        for name, status in entries.items():
+            name = name.strip()
+            member = self.find(name)
+            if member is None or not member.active:
+                raise ClubError(f"「{name}」不是目前的成員。")
+            if status and status not in PROGRESS:
+                raise ClubError(f"不認得的閱讀進度：{status}")
+            cleaned[name] = status
+        for name, status in cleaned.items():
+            if status:
+                session.progress[name] = status
+            else:
+                session.progress.pop(name, None)
+        return session
+
+    def progress_report(self, session: Session) -> dict[str, list[str]]:
+        """目前成員依閱讀進度分組，另外列出還沒回報的人。"""
+        report: dict[str, list[str]] = {key: [] for key in PROGRESS}
+        report["unreported"] = []
+        for m in self.active_members():
+            report[session.progress.get(m.name, "unreported")].append(m.name)
+        return report
+
     def upcoming_sessions(self, now: datetime) -> list[Session]:
         """還沒開始、也沒取消的場次，依時間排序。"""
         return sorted(
@@ -220,6 +257,7 @@ class Club:
                     "cancelled": s.cancelled,
                     "place": s.place,
                     "attendees": list(s.attendees),
+                    "progress": dict(s.progress),
                 }
                 for s in self.sessions
             ],
@@ -251,6 +289,7 @@ class Club:
                     cancelled=s["cancelled"],
                     place=s.get("place"),  # 舊版資料檔沒有地點
                     attendees=list(s.get("attendees", [])),  # 舊版沒有報名
+                    progress=dict(s.get("progress", {})),  # 舊版沒有閱讀進度
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])

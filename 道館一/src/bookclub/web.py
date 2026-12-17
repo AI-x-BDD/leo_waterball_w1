@@ -23,7 +23,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import store
-from .club import Club, ClubError
+from .club import PROGRESS, Club, ClubError
 
 DEFAULT_DATA = "bookclub.json"
 WEEKDAYS = "一二三四五六日"
@@ -149,6 +149,21 @@ def create_app(
     def admin_cancel(number: int):
         return change(lambda club: club.cancel(number), lambda s: f"已取消第 {s.number} 場", "admin")
 
+    @app.post("/admin/sessions/<int:number>/progress")
+    @admin_required
+    def admin_progress(number: int):
+        # 表單欄位名稱是「progress:成員名字」，值是 PROGRESS 的鍵或空字串
+        entries = {
+            key.removeprefix("progress:"): value
+            for key, value in request.form.items()
+            if key.startswith("progress:")
+        }
+        return change(
+            lambda club: club.record_progress(number, entries, now()),
+            lambda s: f"已更新第 {s.number} 場的閱讀進度",
+            "admin",
+        )
+
     @app.post("/admin/members/remove")
     @admin_required
     def admin_remove_member():
@@ -235,6 +250,7 @@ def create_app(
             club=club,
             upcoming=club.upcoming_sessions(now()),
             members=club.active_members(),
+            progress_labels={**PROGRESS, "unreported": "未回報"},
         )
 
     @app.post("/join")

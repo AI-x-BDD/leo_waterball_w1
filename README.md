@@ -14,8 +14,8 @@
 | `.agents/skills/` | Codex／.agents 格式的 skills（與 `.claude/skills/` 內容一致） |
 | `VERSION` | template 版本 |
 | `道館一/` | 用三支 skill 開發的讀書會管理工具（Python 本機網頁＋pytest） |
-| `docs/` | 測試計畫、F1–F7 每輪的測試紀錄、觀察報告 |
-| `docs/video/` | 一分鐘介紹影片、旁白腳本與產生影片的程式 |
+| `道館一/docs/` | 測試計畫、F1–F7 每輪的測試紀錄、觀察報告 |
+| `道館一/docs/video/` | 一分鐘介紹影片、旁白腳本與產生影片的程式 |
 | `RULE.md` | 給 agent 的專案規則（除專有名詞外一律用繁體中文） |
 
 > 以上 `.claude/skills/`、`.agents/skills/`、`VERSION` 是《AI x BDD》課程平台抓取與展示 skills 的固定位置，請勿更名、搬移或刪除。
@@ -26,8 +26,8 @@
 
 1. **三支 Skill 的完整資料夾**：`.claude/skills/` 與 `.agents/skills/` 下的 `double-diamond-principle`、`git-conventional-commit`、`trunk-based-development`，包含 `SKILL.md`、references、evals 與腳本。
 2. **同一個專案完成五到八個功能的 git commits**：本 repo 的完整歷史保留了讀書會管理工具 7 個功能的所有 commit，用 `git log --oneline` 就能看到。
-3. **人類觀察**：哪些原則有被遵循、哪些沒有、從哪個實際結果看出來、有哪些優化空間，見 [docs/observations.md](docs/observations.md)。
-4. **一分鐘介紹影片**：[docs/video/gym1-intro.mp4](docs/video/gym1-intro.mp4)，旁白腳本在 [docs/video/script.md](docs/video/script.md)。
+3. **人類觀察**：哪些原則有被遵循、哪些沒有、從哪個實際結果看出來、有哪些優化空間，見 [道館一/docs/observations.md](道館一/docs/observations.md)。
+4. **一分鐘介紹影片**：[道館一/docs/video/gym1-intro.mp4](道館一/docs/video/gym1-intro.mp4)，旁白腳本在 [道館一/docs/video/script.md](道館一/docs/video/script.md)。
 
 ## Skills 與設計想法
 
@@ -56,7 +56,7 @@
 
 ## 實際結果與觀察
 
-7 個功能、加入 skill 之後的 42 個 commit 全部符合 Conventional Commits 格式，每輪結束時 `main` 都能執行、測試全過（最後 199 passed）。完整觀察與證據見 [docs/observations.md](docs/observations.md)。
+7 個功能、加入 skill 之後的 42 個 commit 全部符合 Conventional Commits 格式，每輪結束時 `main` 都能執行、測試全過（最後 199 passed）。完整觀察與證據見 [道館一/docs/observations.md](道館一/docs/observations.md)。
 
 **最大發現：agent 從頭到尾沒開過 branch。** 七輪的所有功能都直接 commit 到 `main`。直推 trunk 本身是合法風格，但 skill 要求的「先問團隊規模、release 頻率，選定風格並說明理由」從沒發生；直推需要的 CI、commit 前驗證也沒建立。F4 寄 email 這種一次做不完的大改動，也沒有用 feature flag 或 branch by abstraction，11 個檔案一次進 `main`。
 

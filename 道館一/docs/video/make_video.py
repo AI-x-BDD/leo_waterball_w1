@@ -6,7 +6,7 @@
 
 在 repo 根目錄執行：
     道館一/.venv/bin/pip install pillow edge-tts imageio-ffmpeg
-    道館一/.venv/bin/python docs/video/make_video.py
+    道館一/.venv/bin/python 道館一/docs/video/make_video.py
 
 注意：edge-tts 會把旁白文字送到 Microsoft 的語音合成服務。
 """
@@ -114,7 +114,7 @@ SLIDES = [
             ("主幹式開發：開工前寫下風格與理由，預設開短命 branch 並在本輪合回", FG, "reg"),
             ("慣例式提交：完整訊息 → 驗證 → 確認 → commit，不可跳過", FG, "reg"),
             ("雙鑽石：每個階段停下確認，附「去問成員」的問題範本", FG, "reg"),
-            ("完整報告：docs/observations.md", MUTED, "reg"),
+            ("完整報告：道館一/docs/observations.md", MUTED, "reg"),
         ],
         "narration": "優化方向：主幹式開發開工前先選定風格、預設開短命 branch；慣例式提交的確認流程不能跳過；雙鑽石每個階段都要停下確認。",
     },

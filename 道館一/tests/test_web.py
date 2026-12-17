@@ -95,7 +95,7 @@ def test_corrupt_file_shows_error_not_crash(data):
 
 
 def join(client, name):
-    return client.post("/join", data={"name": name}, follow_redirects=True)
+    return client.post("/join", data={"name": name, "email": "a@example.com"}, follow_redirects=True)
 
 
 def test_home_lists_current_members(data):
@@ -122,7 +122,7 @@ def test_join_adds_member_and_shows_message(data):
 
 def test_join_redirects_back_to_home(data):
     store.save(Club(name="c"), data)
-    resp = client_for(data).post("/join", data={"name": "小明"})
+    resp = client_for(data).post("/join", data={"name": "小明", "email": "ming@example.com"})
     assert resp.status_code == 303
     assert resp.headers["Location"] == "/"
 

@@ -228,7 +228,7 @@ def test_cancel_session(admin, data):
 
 def test_remove_member_clears_upcoming_registration(admin, data, clock):
     act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="")
-    admin.post("/join", data={"name": "小明"})
+    admin.post("/join", data={"name": "小明", "email": "ming@example.com"})
     admin.post("/sessions/1/register", data={"name": "小明"})
     html = act(admin, "/admin/members/remove", name="小明")
     assert "已移除：小明" in html
@@ -239,7 +239,7 @@ def test_remove_member_clears_upcoming_registration(admin, data, clock):
 
 def test_admin_page_lists_sessions_and_members(admin, data):
     act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
-    admin.post("/join", data={"name": "小明"})
+    admin.post("/join", data={"name": "小明", "email": "ming@example.com"})
     html = text(admin.get("/admin"))
     assert "第3章" in html
     assert 'value="2026-12-16"' in html
@@ -253,7 +253,7 @@ def test_admin_page_lists_sessions_and_members(admin, data):
 def setup_session_with_members(client, clock):
     setup_club(client)
     for name in ("小明", "小華"):
-        client.post("/join", data={"name": name})
+        client.post("/join", data={"name": name, "email": f"{name}@example.com"})
     client.post("/admin/sessions", data={"chapter": "第3章", "date": "2026-12-16", "time": "20:00"})
 
 

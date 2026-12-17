@@ -60,6 +60,23 @@
       </details>
       {% endif %}
     </div>
+    {% set targets = club.reminder_targets(s.number, now) %}
+    {% set reachable = targets | selectattr("0.email") | list %}
+    {% set unfinished = reachable | rejectattr("1", "equalto", "done") | list %}
+    {% set missing = targets | rejectattr("0.email") | map(attribute="0.name") | list %}
+    <div class="reminder">
+      <p><strong>會前提醒</strong>：會寄給 {{ reachable | length }} 人，其中還沒讀完的 {{ unfinished | length }} 人信裡會多提醒先讀完。
+      {% if missing %}<br>沒有 email、收不到：{{ missing | join("、") }}{% endif %}
+      <br>{% if s.reminded_at %}上次寄出：{{ s.reminded_at | when }}{% else %}還沒寄過{% endif %}</p>
+      {% if can_send %}
+      <form method="post" action="{{ url_for('admin_remind', number=s.number) }}"
+            onsubmit="return confirm('要寄會前提醒給 {{ reachable | length }} 人嗎？')">
+        <button type="submit"{% if not reachable %} disabled{% endif %}>寄會前提醒</button>
+      </form>
+      {% else %}
+      <p class="hint">還沒設定寄件信箱，不能寄信。請設定環境變數 BOOKCLUB_SMTP_HOST 等（見 README）後重新啟動。</p>
+      {% endif %}
+    </div>
     <form method="post" action="{{ url_for('admin_cancel', number=s.number) }}"
           onsubmit="return confirm('確定要取消第 {{ s.number }} 場嗎？')">
       <button type="submit" class="danger">取消這一場</button>
@@ -75,7 +92,7 @@
   <ul class="members">
     {% for m in members %}
     <li>
-      {{ m.name }}
+      {{ m.name }}{% if m.email %}　{{ m.email }}{% else %}　<span class="hint">（沒有 email）</span>{% endif %}
       <form method="post" action="{{ url_for('admin_remove_member') }}"
             onsubmit="return confirm('確定要移除這位成員嗎？之後場次的報名也會一起取消。')">
         <input type="hidden" name="name" value="{{ m.name }}">

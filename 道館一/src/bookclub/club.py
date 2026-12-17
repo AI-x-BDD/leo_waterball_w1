@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -10,6 +11,9 @@ CYCLE = timedelta(weeks=1)
 
 # 閱讀進度只分三種，好填也好比較；沒填代表還沒回報
 PROGRESS = {"done": "讀完", "partial": "讀了一部分", "not_started": "還沒開始"}
+
+# 只擋明顯打錯的格式；地址到底收不收得到，要寄了才知道
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 class ClubError(Exception):
@@ -28,6 +32,8 @@ class Period:
 class Member:
     name: str
     periods: list[Period] = field(default_factory=list)
+    # 會前提醒寄到這裡；舊資料檔和沒填的人沒有
+    email: str | None = None
 
     @property
     def active(self) -> bool:
@@ -50,6 +56,8 @@ class Session:
     attendees: list[str] = field(default_factory=list)
     # 成員名字 → PROGRESS 的鍵；由主辦人依成員傳來的訊息代填
     progress: dict[str, str] = field(default_factory=dict)
+    # 上次寄出會前提醒的時間，讓主辦人知道寄過了沒
+    reminded_at: datetime | None = None
 
 
 @dataclass
@@ -64,19 +72,32 @@ class Club:
         name = name.strip()
         return next((m for m in self.members if m.name == name), None)
 
-    def add_member(self, name: str, today: date) -> bool:
-        """加入成員。回傳 True 代表是離開後重新加入。"""
+    def add_member(self, name: str, today: date, email: str | None = None) -> bool:
+        """加入成員。回傳 True 代表是離開後重新加入。
+        重新加入時沒給 email 就沿用以前的。"""
         name = name.strip()
         if not name:
             raise ClubError("名字不能是空白。")
+        email = _check_email(email) if email is not None else None
         member = self.find(name)
         if member is None:
-            self.members.append(Member(name, [Period(joined=today)]))
+            self.members.append(Member(name, [Period(joined=today)], email=email))
             return False
         if member.active:
             raise ClubError(f"「{name}」已經是成員了。")
         member.periods.append(Period(joined=today))
+        if email:
+            member.email = email
         return True
+
+    def set_email(self, name: str, email: str) -> Member:
+        """目前的成員補填或更新 email。"""
+        name = name.strip()
+        member = self.find(name)
+        if member is None or not member.active:
+            raise ClubError(f"「{name}」不是目前的成員，請先加入讀書會。")
+        member.email = _check_email(email)
+        return member
 
     def remove_member(
         self, name: str, today: date, now: datetime | None = None
@@ -211,6 +232,22 @@ class Club:
             report[session.progress.get(m.name, "unreported")].append(m.name)
         return report
 
+    def reminder_targets(
+        self, number: int, now: datetime
+    ) -> list[tuple[Member, str]]:
+        """這一場要提醒的人：所有目前的成員，附上閱讀進度（沒回報是 unreported）。
+        沒有 email 的人也列出來，讓主辦人知道誰收不到。"""
+        session = self._open_session(number, now)
+        return [
+            (m, session.progress.get(m.name, "unreported"))
+            for m in self.active_members()
+        ]
+
+    def mark_reminded(self, number: int, at: datetime) -> Session:
+        session = self._session(number)
+        session.reminded_at = at
+        return session
+
     def upcoming_sessions(self, now: datetime) -> list[Session]:
         """還沒開始、也沒取消的場次，依時間排序。"""
         return sorted(
@@ -239,6 +276,7 @@ class Club:
             "members": [
                 {
                     "name": m.name,
+                    "email": m.email,
                     "periods": [
                         {
                             "joined": p.joined.isoformat(),
@@ -258,6 +296,11 @@ class Club:
                     "place": s.place,
                     "attendees": list(s.attendees),
                     "progress": dict(s.progress),
+                    "reminded_at": (
+                        s.reminded_at.isoformat(timespec="minutes")
+                        if s.reminded_at
+                        else None
+                    ),
                 }
                 for s in self.sessions
             ],
@@ -271,6 +314,7 @@ class Club:
             members=[
                 Member(
                     name=m["name"],
+                    email=m.get("email"),  # 舊版沒有 email
                     periods=[
                         Period(
                             joined=date.fromisoformat(p["joined"]),
@@ -290,11 +334,23 @@ class Club:
                     place=s.get("place"),  # 舊版資料檔沒有地點
                     attendees=list(s.get("attendees", [])),  # 舊版沒有報名
                     progress=dict(s.get("progress", {})),  # 舊版沒有閱讀進度
+                    reminded_at=(
+                        datetime.fromisoformat(s["reminded_at"])
+                        if s.get("reminded_at")
+                        else None
+                    ),
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])
             ],
         )
+
+
+def _check_email(email: str) -> str:
+    email = email.strip()
+    if not EMAIL.fullmatch(email):
+        raise ClubError(f"「{email}」看起來不是正確的 email，請再檢查一次。")
+    return email
 
 
 def _clean(text: str | None) -> str | None:

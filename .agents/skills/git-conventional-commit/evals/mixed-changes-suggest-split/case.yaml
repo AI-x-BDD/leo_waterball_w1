@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: mixed-changes-suggest-split
+expected_outcome: |
+  辨識出 staged 的變更混合了 bug 修正（word_count）、新功能（slugify）與文件，
+  建議拆成多個 commit（例如 fix / feat / docs），每一則訊息都用英文並符合規範，且沒有在使用者確認前 commit。
+context:
+  scaffold_script: place-files.sh

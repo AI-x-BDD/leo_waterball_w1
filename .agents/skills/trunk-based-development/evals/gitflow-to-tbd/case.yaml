@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gitflow-to-tbd
+expected_outcome: |
+  以設計模式回應：依 20 人建議短命 feature branch 風格；指出 GitFlow 與 TBD 不相容、要停掉 develop 與長期 feature branch；分支壽命約兩天以內；指出 25 分鐘建置太慢需要加速；建議 feature flag／branch by abstraction；附 trunkbaseddevelopment.com 來源。

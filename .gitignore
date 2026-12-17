@@ -1,5 +1,6 @@
 # Skill eval workspaces
 .claude/skills/*-workspace/
+.agents/skills/*-workspace/
 
 # Python
 .venv/

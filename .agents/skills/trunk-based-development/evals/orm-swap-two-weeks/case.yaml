@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: orm-swap-two-weeks
+expected_outcome: |
+  不建議兩週的長期分支；建議 Branch by Abstraction 並列出步驟（加抽象、關閉狀態的新實作、切開關、刪舊實作、刪抽象），強調每個 commit 都不能弄壞建置、trunk 隨時可上線；附來源。

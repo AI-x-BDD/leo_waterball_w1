@@ -47,3 +47,6 @@ button.danger { background: #b3402f; }
 button.copy { padding: 0.1rem 0.6rem; font-size: 0.85rem; }
 .attendance summary { cursor: pointer; }
 form.stack label.check { flex-direction: row; align-items: center; gap: 0.5rem; }
+table.stats { width: 100%; border-collapse: collapse; background: #fff; margin: 1rem 0; }
+table.stats th, table.stats td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #ddd; text-align: left; }
+input.short { width: 5rem; }

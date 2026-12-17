@@ -104,3 +104,51 @@ def test_attendance_requires_login(client, data):
     resp = client.post("/admin/sessions/1/attendance", data={"present": ["小明"]})
     assert resp.status_code == 303
     assert store.load(data).sessions[0].present is None
+
+
+# 出席與進度統計頁
+
+
+def test_admin_page_links_to_stats(admin):
+    assert "/admin/stats" in text(admin.get("/admin"))
+
+
+def test_stats_requires_login(client):
+    resp = client.get("/admin/stats")
+    assert resp.status_code == 303
+    assert resp.headers["Location"].endswith("/admin/login")
+
+
+def test_stats_shows_absence_and_not_finished(admin, clock):
+    take_attendance(admin, 1, ["小明", "阿美"])
+    html = text(admin.get("/admin/stats"))
+    assert "出席與進度統計" in html
+    assert "已開始 1 場，其中 1 場已點名" in html
+    # 小華缺席 1／1 場，排在最前面
+    assert html.index("小華") < html.index("小明")
+    assert "1／1（100%）" in html
+    assert "0／1（0%）" in html
+
+
+def test_stats_without_attendance_shows_dash(admin):
+    html = text(admin.get("/admin/stats"))
+    assert "已開始 1 場，其中 0 場已點名" in html
+    assert "—" in html
+
+
+def test_stats_last_n(admin, clock):
+    take_attendance(admin, 1, [])
+    clock.t = datetime(2026, 12, 24, 12, 0)  # 第 2 場也過了
+    admin.post("/admin/login", data={"password": "secret1"})  # 閒置太久，重新登入
+    take_attendance(admin, 2, ["小明", "小華", "阿美"])
+    html = text(admin.get("/admin/stats?last=1"))
+    assert "最近 1 場" in html
+    assert "已開始 1 場，其中 1 場已點名" in html
+    assert "0／1（0%）" in html
+    assert "1／1" not in html
+
+
+def test_stats_bad_last_falls_back_to_all(admin):
+    for bad in ("abc", "0", "-3"):
+        html = text(admin.get(f"/admin/stats?last={bad}"))
+        assert "全部場次" in html

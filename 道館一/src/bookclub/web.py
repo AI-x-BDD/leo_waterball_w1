@@ -27,6 +27,7 @@ from .club import PROGRESS, Club, ClubError
 from .questions import question_list
 from .reminder import prepare
 from .reminder import when as _when
+from .stats import member_stats
 
 DEFAULT_DATA = "bookclub.json"
 # 大家共用一台電腦，主辦人忘了登出時，閒置這麼久就自動登出
@@ -279,6 +280,20 @@ def create_app(
             question_lists={s.number: question_list(club, s.number, now()) for s in upcoming},
             members=club.active_members(),
             progress_labels={**PROGRESS, "unreported": "未回報"},
+        )
+
+    @app.get("/admin/stats")
+    @admin_required
+    def admin_stats():
+        try:
+            club = store.load(data)
+        except ClubError as exc:
+            return render_template("error.html", message=str(exc)), 500
+        # 只接受正整數；其他值（空白、0、負數、亂打）都當成看全部
+        last_text = request.args.get("last", "").strip()
+        last = int(last_text) if last_text.isdigit() and int(last_text) > 0 else None
+        return render_template(
+            "stats.html", club=club, last=last, report=member_stats(club, now(), last)
         )
 
     @app.post("/join")

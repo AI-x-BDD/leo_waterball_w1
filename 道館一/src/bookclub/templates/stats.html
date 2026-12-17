@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% macro ratio(n, total) -%}
+{% if total %}{{ n }}／{{ total }}（{{ (n * 100 / total) | round | int }}%）{% else %}—{% endif %}
+{%- endmacro %}
+{% block title %}出席與進度統計 - {{ club.name }}{% endblock %}
+{% block content %}
+<div class="admin-bar">
+  <a href="{{ url_for('admin') }}">← 回主辦人管理</a>
+</div>
+<h1>出席與進度統計</h1>
+<form method="get" action="{{ url_for('admin_stats') }}">
+  <label>只看最近 <input type="number" name="last" min="1" value="{{ last or '' }}" placeholder="全部" class="short"> 場</label>
+  <button type="submit">看統計</button>
+  {% if last %}<a href="{{ url_for('admin_stats') }}">看全部</a>{% endif %}
+</form>
+<p><strong>{% if last %}最近 {{ last }} 場{% else %}全部場次{% endif %}</strong>：已開始 {{ report.sessions }} 場，其中 {{ report.taken }} 場已點名</p>
+
+<table class="stats">
+  <thead>
+    <tr><th>成員</th><th>缺席</th><th>沒讀完</th><th>未回報進度</th></tr>
+  </thead>
+  <tbody>
+    {% for r in report.rows %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td>{{ ratio(r.absent, r.attendance_sessions) }}</td>
+      <td>{{ ratio(r.not_finished, r.progress_sessions) }}</td>
+      <td>{{ r.unreported }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">還沒有成員。</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<ul class="hint">
+  <li>依缺席比例排序，同樣時再看沒讀完的比例。</li>
+  <li>每個人只算自己在讀書會期間的場次；取消的場次和還沒開始的場次不算。</li>
+  <li>缺席：分母是已點名的場次，還沒點名的場次不算進去。到管理頁「過去的場次」補點名。</li>
+  <li>沒讀完：「讀了一部分」加「還沒開始」，分母是已開始的場次。</li>
+  <li>未回報進度：會前沒有登記閱讀進度的場次數，不算進沒讀完。</li>
+  <li>只列目前的成員。</li>
+</ul>
+{% endblock %}

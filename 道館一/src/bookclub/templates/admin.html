@@ -105,6 +105,28 @@
 </section>
 
 <section>
+  <h2>過去的場次：會後點名</h2>
+  <p class="hint">勾選實際到場的人後按「儲存點名」。還沒點名的場次會先勾好有報名的人，請依實際情況修改；沒點名的場次不會算進缺席統計。</p>
+  {% for s in past %}
+  <details class="card session-edit attendance">
+    <summary><strong>第 {{ s.number }} 場</strong>：{{ s.start | when }}，讀 {{ s.chapter }}　
+      {% if s.present is none %}<span class="hint">還沒點名</span>{% else %}到場 {{ s.present | length }} 人{% endif %}</summary>
+    {% set checked = s.attendees if s.present is none else s.present %}
+    <form method="post" action="{{ url_for('admin_attendance', number=s.number) }}" class="stack">
+      {% for m in club.members_on(s.start.date()) %}
+      <label class="check"><input type="checkbox" name="present" value="{{ m.name }}"{% if m.name in checked %} checked{% endif %}>{{ m.name }}</label>
+      {% else %}
+      <p>那天沒有成員。</p>
+      {% endfor %}
+      <button type="submit">儲存點名</button>
+    </form>
+  </details>
+  {% else %}
+  <p>還沒有已經開始的場次。</p>
+  {% endfor %}
+</section>
+
+<section>
   <h2>成員（{{ members | length }} 人）</h2>
   <ul class="members">
     {% for m in members %}

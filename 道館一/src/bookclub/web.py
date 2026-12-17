@@ -177,6 +177,17 @@ def create_app(
             "admin",
         )
 
+    @app.post("/admin/sessions/<int:number>/attendance")
+    @admin_required
+    def admin_attendance(number: int):
+        # 勾選的框都叫「present」，值是成員名字；全部沒勾就是沒有人到
+        names = request.form.getlist("present")
+        return change(
+            lambda club: club.record_attendance(number, names, now()),
+            lambda s: f"已更新第 {s.number} 場的出席：到場 {len(s.present)} 人",
+            "admin",
+        )
+
     @app.post("/admin/members/remove")
     @admin_required
     def admin_remove_member():
@@ -263,6 +274,7 @@ def create_app(
             "admin.html",
             club=club,
             upcoming=upcoming,
+            past=club.past_sessions(now()),
             reminders={s.number: prepare(club, s.number, now()) for s in upcoming},
             question_lists={s.number: question_list(club, s.number, now()) for s in upcoming},
             members=club.active_members(),

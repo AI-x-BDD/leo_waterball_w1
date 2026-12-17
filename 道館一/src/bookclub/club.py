@@ -43,6 +43,13 @@ class Member:
     def last_joined(self) -> date:
         return self.periods[-1].joined
 
+    def period_on(self, day: date) -> Period | None:
+        """day 那天所在的期間。離開那天不算，因為離開時會清掉當天之後的報名。"""
+        return next(
+            (p for p in self.periods if p.joined <= day and (p.left is None or day < p.left)),
+            None,
+        )
+
 
 @dataclass
 class Session:
@@ -58,6 +65,8 @@ class Session:
     progress: dict[str, str] = field(default_factory=dict)
     # 成員名字 → 會前想討論的問題，每人一題；由主辦人依成員傳來的訊息代填
     questions: dict[str, str] = field(default_factory=dict)
+    # 會後點名：實際到場的成員名字；None 代表還沒點名
+    present: list[str] | None = None
 
 
 @dataclass
@@ -245,6 +254,40 @@ class Club:
                 session.questions.pop(name, None)
         return session
 
+    def members_on(self, day: date) -> list[Member]:
+        """day 那天在讀書會裡的成員，依那段期間的加入日期排序。"""
+        found = [(m.period_on(day), m) for m in self.members]
+        return [m for p, m in sorted(
+            ((p, m) for p, m in found if p is not None), key=lambda pm: pm[0].joined
+        )]
+
+    def past_sessions(self, now: datetime) -> list[Session]:
+        """已經開始、沒有取消的場次，最近的在前。"""
+        return sorted(
+            (s for s in self.sessions if not s.cancelled and s.start <= now),
+            key=lambda s: s.start,
+            reverse=True,
+        )
+
+    def record_attendance(
+        self, number: int, names: list[str], now: datetime
+    ) -> Session:
+        """會後點名：names 是實際到場的人，整份取代之前的紀錄。
+        只能點那一天在讀書會裡的成員；有任何一個不合法就整批不改。"""
+        session = self._session(number)
+        if session.start > now:
+            raise ClubError(f"第 {number} 場還沒開始，結束後再點名。")
+        allowed = {m.name for m in self.members_on(session.start.date())}
+        present = []
+        for name in names:
+            name = name.strip()
+            if name not in allowed:
+                raise ClubError(f"「{name}」那天不是讀書會的成員。")
+            if name not in present:
+                present.append(name)
+        session.present = present
+        return session
+
     def progress_report(self, session: Session) -> dict[str, list[str]]:
         """目前成員依閱讀進度分組，另外列出還沒回報的人。"""
         report: dict[str, list[str]] = {key: [] for key in PROGRESS}
@@ -312,6 +355,7 @@ class Club:
                     "attendees": list(s.attendees),
                     "progress": dict(s.progress),
                     "questions": dict(s.questions),
+                    "present": list(s.present) if s.present is not None else None,
                 }
                 for s in self.sessions
             ],
@@ -346,6 +390,7 @@ class Club:
                     attendees=list(s.get("attendees", [])),  # 舊版沒有報名
                     progress=dict(s.get("progress", {})),  # 舊版沒有閱讀進度
                     questions=dict(s.get("questions", {})),  # 舊版沒有討論問題
+                    present=s.get("present"),  # 舊版沒有點名
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])

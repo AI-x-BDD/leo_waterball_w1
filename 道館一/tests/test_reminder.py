@@ -132,3 +132,19 @@ def test_message_names_nobody(club):
 def test_message_without_place_omits_place_line(club):
     club.reschedule(1, place="", now=NOW)
     assert "地點" not in prepare(club, 1, now=NOW).body
+
+
+# 請大家回覆一個想討論的問題，並給切入點
+
+
+def test_message_asks_everyone_for_one_question_with_prompts(club):
+    body = prepare(club, 1, now=NOW).body
+    assert "想討論的問題" in body
+    assert "最有共鳴" in body
+    assert "不同意" in body
+    assert "問作者" in body
+
+
+def test_message_says_partial_readers_can_still_ask(club):
+    body = prepare(club, 1, now=NOW).body
+    assert "只讀了一部分也沒關係" in body

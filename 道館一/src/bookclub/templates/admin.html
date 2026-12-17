@@ -92,7 +92,7 @@
       <label>主旨 <button type="button" class="secondary copy" data-copy="subject-{{ s.number }}">複製</button>
         <textarea id="subject-{{ s.number }}" readonly rows="1">{{ r.subject }}</textarea></label>
       <label>訊息 <button type="button" class="secondary copy" data-copy="body-{{ s.number }}">複製</button>
-        <textarea id="body-{{ s.number }}" readonly rows="10">{{ r.body }}</textarea></label>
+        <textarea id="body-{{ s.number }}" readonly rows="16">{{ r.body }}</textarea></label>
     </details>
     <form method="post" action="{{ url_for('admin_cancel', number=s.number) }}"
           onsubmit="return confirm('確定要取消第 {{ s.number }} 場嗎？')">

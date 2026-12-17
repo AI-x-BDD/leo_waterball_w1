@@ -40,6 +40,12 @@ def prepare(club: Club, number: int, now: datetime) -> Reminder:
     lines += [
         "",
         f"還沒讀完的朋友，記得開會前先讀完 {session.chapter}；讀完了也跟我說一聲，我好登記進度。",
+        "",
+        "另外，開會前請回我一個想討論的問題，我會整理好發給大家。不知道從哪裡問起，可以試試：",
+        "・哪一段最有共鳴，或最讓你意外？",
+        "・有沒有不同意作者的地方？",
+        "・如果能問作者一個問題，你會問什麼？",
+        "只讀了一部分也沒關係，就問你讀到的那部分。",
     ]
     return Reminder(
         emails="; ".join(m.email for m, _ in targets if m.email),

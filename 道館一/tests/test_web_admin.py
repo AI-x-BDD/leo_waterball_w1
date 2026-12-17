@@ -182,6 +182,19 @@ def test_schedule_with_date_time_place(admin, data):
     assert (s.start, s.chapter, s.place) == (datetime(2026, 12, 16, 20, 0), "第3章", "星巴克")
 
 
+def test_schedule_chapter_range_is_kept_as_written(admin, data):
+    # 一次讀好幾章時，章節欄直接填範圍，原樣存下來也原樣顯示
+    html = act(admin, "/admin/sessions", chapter="第3–5章", date="2026-12-16", time="20:00", place="")
+    assert "讀 第3–5章" in html
+    assert store.load(data).sessions[0].chapter == "第3–5章"
+    assert "第3–5章" in text(admin.get("/"))
+
+
+def test_schedule_form_hints_that_a_range_is_allowed(admin):
+    html = text(admin.get("/admin"))
+    assert 'placeholder="例如 第3章、第3–5章"' in html
+
+
 def test_schedule_without_date_goes_one_week_later_with_same_place(admin, data):
     act(admin, "/admin/sessions", chapter="第3章", date="2026-12-16", time="20:00", place="星巴克")
     act(admin, "/admin/sessions", chapter="第4章", date="", time="", place="")

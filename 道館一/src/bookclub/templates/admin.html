@@ -14,7 +14,7 @@
 <section class="card">
   <h2>排新的一場</h2>
   <form method="post" action="{{ url_for('admin_schedule') }}" class="stack">
-    <label>章節 <input name="chapter" required placeholder="例如 第3章"></label>
+    <label>章節 <input name="chapter" required placeholder="例如 第3章、第3–5章"></label>
     <label>日期 <input type="date" name="date"></label>
     <label>時間 <input type="time" name="time"></label>
     <label>地點 <input name="place" placeholder="不填就沿用上一場的地點"></label>

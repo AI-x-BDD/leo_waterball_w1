@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import secrets
-import smtplib
 import threading
 from datetime import datetime, timedelta
 from functools import wraps
@@ -25,7 +24,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import store
 from .club import PROGRESS, Club, ClubError
-from .reminder import Sender, compose, sender_from_env
+from .reminder import prepare
 from .reminder import when as _when
 
 DEFAULT_DATA = "bookclub.json"
@@ -49,11 +48,8 @@ def _check_new_password(password: str, confirm: str) -> None:
 
 
 def create_app(
-    data: Path,
-    now: Callable[[], datetime] = datetime.now,
-    sender: Sender | None = None,
+    data: Path, now: Callable[[], datetime] = datetime.now
 ) -> Flask:
-    """sender 為 None 代表還沒設定寄件信箱，不能寄會前提醒。"""
     app = Flask(__name__)
     # 訊息提示需要 session；只在本機用，每次啟動產生新的即可
     app.secret_key = secrets.token_hex(32)
@@ -165,40 +161,6 @@ def create_app(
             "admin",
         )
 
-    @app.post("/admin/sessions/<int:number>/remind")
-    @admin_required
-    def admin_remind(number: int):
-        def apply(club):
-            if sender is None:
-                raise ClubError("還沒設定寄件信箱，不能寄信。設定方式請看 README。")
-            targets = club.reminder_targets(number, now())
-            session = next(s for s in club.sessions if s.number == number)
-            missing = [m.name for m, _ in targets if not m.email]
-            reachable = [(m, status) for m, status in targets if m.email]
-            if not reachable:
-                raise ClubError("沒有任何成員填了 email，沒有人可以寄。")
-            try:
-                failed = sender([compose(club, session, m, st) for m, st in reachable])
-            except (OSError, smtplib.SMTPException) as exc:
-                raise ClubError(f"寄信失敗，一封都沒寄出：{exc}") from exc
-            failed_to = {to for to, _ in failed}
-            sent = len(reachable) - len(failed_to)
-            if sent:
-                club.mark_reminded(number, now())
-            names = {m.email: m.name for m, _ in reachable}
-            return sent, [f"{names.get(to, to)}（{to}）" for to in failed_to], missing
-
-        def message(result):
-            sent, failed, missing = result
-            text = f"已寄出 {sent} 封會前提醒"
-            if failed:
-                text += "；寄不出去：" + "、".join(sorted(failed))
-            if missing:
-                text += "；" + "、".join(missing) + "沒有 email，請另外通知"
-            return text
-
-        return change(apply, message, "admin")
-
     @app.post("/admin/members/remove")
     @admin_required
     def admin_remove_member():
@@ -280,14 +242,14 @@ def create_app(
             club = store.load(data)
         except ClubError as exc:
             return render_template("error.html", message=str(exc)), 500
+        upcoming = club.upcoming_sessions(now())
         return render_template(
             "admin.html",
             club=club,
-            upcoming=club.upcoming_sessions(now()),
+            upcoming=upcoming,
+            reminders={s.number: prepare(club, s.number, now()) for s in upcoming},
             members=club.active_members(),
             progress_labels={**PROGRESS, "unreported": "未回報"},
-            can_send=sender is not None,
-            now=now(),
         )
 
     @app.post("/join")
@@ -329,7 +291,7 @@ def create_app(
 def main() -> None:
     data = Path(os.environ.get("BOOKCLUB_DATA", DEFAULT_DATA))
     # 只聽本機，同一個網路上的其他裝置連不進來
-    create_app(data, sender=sender_from_env()).run(host="127.0.0.1", port=5000)
+    create_app(data).run(host="127.0.0.1", port=5000)
 
 
 if __name__ == "__main__":

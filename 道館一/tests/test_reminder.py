@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pytest
 
 from bookclub.club import Club, ClubError
-from bookclub.reminder import compose
+from bookclub.reminder import prepare
 
 NOW = datetime(2026, 12, 15, 12, 0)
 TODAY = date(2026, 12, 15)
@@ -97,113 +97,38 @@ def test_cannot_remind_for_cancelled_or_started_session(club):
         club.reminder_targets(1, now=NOW)
 
 
-def test_reminded_at_is_recorded_and_round_trips(club):
-    assert club.sessions[0].reminded_at is None
-    club.mark_reminded(1, at=NOW)
-    assert club.sessions[0].reminded_at == NOW
-    assert Club.from_dict(club.to_dict()).sessions[0].reminded_at == NOW
+# 可以複製的收件人與訊息
 
 
-# 信件內容
+def test_emails_of_current_members_joined_with_semicolons(club):
+    club.remove_member("阿美", TODAY)
+    r = prepare(club, 1, now=NOW)
+    assert r.emails == "ming@example.com; hua@example.com"
+    assert r.missing == ["阿土"]
 
 
-def test_message_has_time_chapter_place_and_recipient(club):
-    msg = compose(club, club.sessions[0], club.find("小明"), "done")
-    assert msg["To"] == "ming@example.com"
-    assert "第 1 場" in msg["Subject"]
-    body = msg.get_content()
-    assert "小明" in body
-    assert "2026-12-16（三）20:00" in body
-    assert "第3章" in body
-    assert "星巴克 2 樓" in body
+def test_count_of_members_who_have_not_finished(club):
+    club.record_progress(1, {"小明": "done", "小華": "partial"}, now=NOW)
+    r = prepare(club, 1, now=NOW)
+    # 小華讀了一部分、阿美和阿土沒回報
+    assert r.unfinished == 3
 
 
-def test_member_who_finished_gets_no_reading_nudge(club):
-    body = compose(club, club.sessions[0], club.find("小明"), "done").get_content()
-    assert "先讀完" not in body
+def test_subject_and_message_have_time_chapter_place(club):
+    r = prepare(club, 1, now=NOW)
+    assert r.subject == "【週三讀書會】第 1 場：2026-12-16（三）20:00，讀 第3章"
+    assert "2026-12-16（三）20:00" in r.body
+    assert "第3章" in r.body
+    assert "星巴克 2 樓" in r.body
+    assert "還沒讀完" in r.body
 
 
-@pytest.mark.parametrize(
-    "status, says",
-    [
-        ("partial", "讀了一部分"),
-        ("not_started", "還沒開始"),
-        ("unreported", "還沒收到你的閱讀進度"),
-    ],
-)
-def test_member_who_has_not_finished_gets_reading_nudge(club, status, says):
-    body = compose(club, club.sessions[0], club.find("小華"), status).get_content()
-    assert "先讀完" in body
-    assert says in body
+def test_message_names_nobody(club):
+    body = prepare(club, 1, now=NOW).body
+    for name in ("小明", "小華", "阿美", "阿土"):
+        assert name not in body
 
 
 def test_message_without_place_omits_place_line(club):
     club.reschedule(1, place="", now=NOW)
-    body = compose(club, club.sessions[0], club.find("小明"), "done").get_content()
-    assert "地點" not in body
-
-
-# 寄件設定
-
-
-def test_no_smtp_host_means_cannot_send():
-    from bookclub.reminder import sender_from_env
-
-    assert sender_from_env({}) is None
-    assert sender_from_env({"BOOKCLUB_SMTP_HOST": "  "}) is None
-
-
-class FakeSMTP:
-    instances: list = []
-
-    def __init__(self, host, port, timeout):
-        self.host, self.port = host, port
-        self.tls = False
-        self.login_as = None
-        self.sent = []
-        FakeSMTP.instances.append(self)
-
-    def starttls(self):
-        self.tls = True
-
-    def login(self, user, password):
-        self.login_as = (user, password)
-
-    def send_message(self, msg):
-        import smtplib
-
-        if "bad" in msg["To"]:
-            raise smtplib.SMTPRecipientsRefused({msg["To"]: (550, b"no such user")})
-        self.sent.append(msg)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-
-def test_smtp_sender_uses_starttls_and_reports_failed_recipients(club, monkeypatch):
-    import smtplib
-
-    from bookclub.reminder import sender_from_env
-
-    FakeSMTP.instances = []
-    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
-    send = sender_from_env(
-        {
-            "BOOKCLUB_SMTP_HOST": "smtp.example.com",
-            "BOOKCLUB_SMTP_USER": "host@example.com",
-            "BOOKCLUB_SMTP_PASSWORD": "pw",
-        }
-    )
-    session = club.sessions[0]
-    club.find("小華").email = "bad@example.com"
-    msgs = [compose(club, session, club.find(n), "done") for n in ("小明", "小華")]
-    failed = send(msgs)
-    server = FakeSMTP.instances[0]
-    assert (server.host, server.port, server.tls) == ("smtp.example.com", 587, True)
-    assert server.login_as == ("host@example.com", "pw")
-    assert [m["To"] for m in server.sent] == ["ming@example.com"]
-    assert server.sent[0]["From"] == "host@example.com"
-    assert [to for to, _ in failed] == ["bad@example.com"]
+    assert "地點" not in prepare(club, 1, now=NOW).body

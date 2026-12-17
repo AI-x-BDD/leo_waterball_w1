@@ -56,8 +56,6 @@ class Session:
     attendees: list[str] = field(default_factory=list)
     # 成員名字 → PROGRESS 的鍵；由主辦人依成員傳來的訊息代填
     progress: dict[str, str] = field(default_factory=dict)
-    # 上次寄出會前提醒的時間，讓主辦人知道寄過了沒
-    reminded_at: datetime | None = None
 
 
 @dataclass
@@ -235,18 +233,12 @@ class Club:
     def reminder_targets(
         self, number: int, now: datetime
     ) -> list[tuple[Member, str]]:
-        """這一場要提醒的人：所有目前的成員，附上閱讀進度（沒回報是 unreported）。
-        沒有 email 的人也列出來，讓主辦人知道誰收不到。"""
+        """這一場要提醒的人：所有目前的成員，附上閱讀進度（沒回報是 unreported）。"""
         session = self._open_session(number, now)
         return [
             (m, session.progress.get(m.name, "unreported"))
             for m in self.active_members()
         ]
-
-    def mark_reminded(self, number: int, at: datetime) -> Session:
-        session = self._session(number)
-        session.reminded_at = at
-        return session
 
     def upcoming_sessions(self, now: datetime) -> list[Session]:
         """還沒開始、也沒取消的場次，依時間排序。"""
@@ -296,11 +288,6 @@ class Club:
                     "place": s.place,
                     "attendees": list(s.attendees),
                     "progress": dict(s.progress),
-                    "reminded_at": (
-                        s.reminded_at.isoformat(timespec="minutes")
-                        if s.reminded_at
-                        else None
-                    ),
                 }
                 for s in self.sessions
             ],
@@ -334,11 +321,6 @@ class Club:
                     place=s.get("place"),  # 舊版資料檔沒有地點
                     attendees=list(s.get("attendees", [])),  # 舊版沒有報名
                     progress=dict(s.get("progress", {})),  # 舊版沒有閱讀進度
-                    reminded_at=(
-                        datetime.fromisoformat(s["reminded_at"])
-                        if s.get("reminded_at")
-                        else None
-                    ),
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])

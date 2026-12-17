@@ -60,23 +60,22 @@
       </details>
       {% endif %}
     </div>
-    {% set targets = club.reminder_targets(s.number, now) %}
-    {% set reachable = targets | selectattr("0.email") | list %}
-    {% set unfinished = reachable | rejectattr("1", "equalto", "done") | list %}
-    {% set missing = targets | rejectattr("0.email") | map(attribute="0.name") | list %}
-    <div class="reminder">
-      <p><strong>會前提醒</strong>：會寄給 {{ reachable | length }} 人，其中還沒讀完的 {{ unfinished | length }} 人信裡會多提醒先讀完。
-      {% if missing %}<br>沒有 email、收不到：{{ missing | join("、") }}{% endif %}
-      <br>{% if s.reminded_at %}上次寄出：{{ s.reminded_at | when }}{% else %}還沒寄過{% endif %}</p>
-      {% if can_send %}
-      <form method="post" action="{{ url_for('admin_remind', number=s.number) }}"
-            onsubmit="return confirm('要寄會前提醒給 {{ reachable | length }} 人嗎？')">
-        <button type="submit"{% if not reachable %} disabled{% endif %}>寄會前提醒</button>
-      </form>
+    {% set r = reminders[s.number] %}
+    <details class="reminder">
+      <summary>會前提醒（還沒讀完的 {{ r.unfinished }} 人）</summary>
+      <p class="hint">複製下面三樣，貼到你的信箱寄出；收件人建議貼在「密件副本」，成員就看不到彼此的 email。</p>
+      {% if r.emails %}
+      <label>收件人 <button type="button" class="secondary copy" data-copy="emails-{{ s.number }}">複製</button>
+        <textarea id="emails-{{ s.number }}" readonly rows="2">{{ r.emails }}</textarea></label>
       {% else %}
-      <p class="hint">還沒設定寄件信箱，不能寄信。請設定環境變數 BOOKCLUB_SMTP_HOST 等（見 README）後重新啟動。</p>
+      <p>還沒有成員填 email。</p>
       {% endif %}
-    </div>
+      {% if r.missing %}<p>沒有 email：{{ r.missing | join("、") }}（請另外通知）</p>{% endif %}
+      <label>主旨 <button type="button" class="secondary copy" data-copy="subject-{{ s.number }}">複製</button>
+        <textarea id="subject-{{ s.number }}" readonly rows="1">{{ r.subject }}</textarea></label>
+      <label>訊息 <button type="button" class="secondary copy" data-copy="body-{{ s.number }}">複製</button>
+        <textarea id="body-{{ s.number }}" readonly rows="10">{{ r.body }}</textarea></label>
+    </details>
     <form method="post" action="{{ url_for('admin_cancel', number=s.number) }}"
           onsubmit="return confirm('確定要取消第 {{ s.number }} 場嗎？')">
       <button type="submit" class="danger">取消這一場</button>
@@ -104,4 +103,20 @@
     {% endfor %}
   </ul>
 </section>
+<script>
+  // 按「複製」把旁邊的文字放進剪貼簿；瀏覽器不允許時就選起來，讓主辦人自己按 Ctrl+C
+  document.querySelectorAll("button.copy").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const box = document.getElementById(btn.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(box.value);
+        btn.textContent = "已複製";
+      } catch {
+        box.select();
+        btn.textContent = "請按 Ctrl+C";
+      }
+      setTimeout(() => (btn.textContent = "複製"), 2000);
+    });
+  });
+</script>
 {% endblock %}

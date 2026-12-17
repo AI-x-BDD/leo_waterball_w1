@@ -60,6 +60,24 @@
       </details>
       {% endif %}
     </div>
+    {% set q = question_lists[s.number] %}
+    <details class="questions">
+      <summary>討論問題（已交 {{ q.asked | length }}／{{ members | length }} 人）</summary>
+      {% if q.missing %}<p>還沒交：{{ q.missing | join("、") }}</p>{% endif %}
+      <label>問題清單 <button type="button" class="secondary copy" data-copy="questions-{{ s.number }}">複製</button>
+        <textarea id="questions-{{ s.number }}" readonly rows="8">{{ q.text }}</textarea></label>
+      <p class="hint">會前複製貼到群組，讓大家先想一想。</p>
+      {% if members %}
+      <form method="post" action="{{ url_for('admin_questions', number=s.number) }}" class="stack">
+        <p><strong>登記成員傳來的問題</strong>（每人一題，清空就是刪掉）</p>
+        {% for m in members %}
+        <label>{{ m.name }}
+          <textarea name="question:{{ m.name }}" rows="2">{{ s.questions.get(m.name, "") }}</textarea></label>
+        {% endfor %}
+        <button type="submit">儲存問題</button>
+      </form>
+      {% endif %}
+    </details>
     {% set r = reminders[s.number] %}
     <details class="reminder">
       <summary>會前提醒（還沒讀完的 {{ r.unfinished }} 人）</summary>

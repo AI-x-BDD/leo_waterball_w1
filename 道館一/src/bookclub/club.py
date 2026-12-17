@@ -56,6 +56,8 @@ class Session:
     attendees: list[str] = field(default_factory=list)
     # 成員名字 → PROGRESS 的鍵；由主辦人依成員傳來的訊息代填
     progress: dict[str, str] = field(default_factory=dict)
+    # 成員名字 → 會前想討論的問題，每人一題；由主辦人依成員傳來的訊息代填
+    questions: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -114,6 +116,7 @@ class Club:
                     if name in s.attendees:
                         s.attendees.remove(name)
                     s.progress.pop(name, None)
+                    s.questions.pop(name, None)
 
     def active_members(self) -> list[Member]:
         return sorted(
@@ -222,6 +225,26 @@ class Club:
                 session.progress.pop(name, None)
         return session
 
+    def record_questions(
+        self, number: int, entries: dict[str, str], now: datetime
+    ) -> Session:
+        """一次登記多位成員的討論問題，每人一題，新的取代舊的；空白代表清掉。
+        有任何一筆不合法就整批不改。"""
+        session = self._open_session(number, now)
+        cleaned = {}
+        for name, question in entries.items():
+            name = name.strip()
+            member = self.find(name)
+            if member is None or not member.active:
+                raise ClubError(f"「{name}」不是目前的成員。")
+            cleaned[name] = (question or "").strip()
+        for name, question in cleaned.items():
+            if question:
+                session.questions[name] = question
+            else:
+                session.questions.pop(name, None)
+        return session
+
     def progress_report(self, session: Session) -> dict[str, list[str]]:
         """目前成員依閱讀進度分組，另外列出還沒回報的人。"""
         report: dict[str, list[str]] = {key: [] for key in PROGRESS}
@@ -288,6 +311,7 @@ class Club:
                     "place": s.place,
                     "attendees": list(s.attendees),
                     "progress": dict(s.progress),
+                    "questions": dict(s.questions),
                 }
                 for s in self.sessions
             ],
@@ -321,6 +345,7 @@ class Club:
                     place=s.get("place"),  # 舊版資料檔沒有地點
                     attendees=list(s.get("attendees", [])),  # 舊版沒有報名
                     progress=dict(s.get("progress", {})),  # 舊版沒有閱讀進度
+                    questions=dict(s.get("questions", {})),  # 舊版沒有討論問題
                 )
                 # 舊版資料檔沒有 sessions 欄位
                 for s in data.get("sessions", [])

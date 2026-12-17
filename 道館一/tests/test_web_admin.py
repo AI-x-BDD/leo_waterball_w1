@@ -292,3 +292,57 @@ def test_home_page_does_not_show_progress(client, clock):
     setup_session_with_members(client, clock)
     client.post("/admin/sessions/1/progress", data={"progress:小明": "not_started"})
     assert "還沒開始" not in text(client.get("/"))
+
+
+# 討論問題
+
+
+def questions_box(client):
+    html = text(client.get("/admin"))
+    return html.split('class="questions"')[1].split("</details>")[0]
+
+
+def test_admin_records_questions_and_sees_who_has_not_asked(client, data, clock):
+    setup_session_with_members(client, clock)
+    resp = client.post(
+        "/admin/sessions/1/questions",
+        data={"question:小明": "主角為什麼要離開？", "question:小華": ""},
+        follow_redirects=True,
+    )
+    assert "已更新第 1 場的討論問題" in text(resp)
+    assert store.load(data).sessions[0].questions == {"小明": "主角為什麼要離開？"}
+    box = questions_box(client)
+    assert "已交 1／2 人" in box
+    assert "還沒交：小華" in box
+    assert "1. 小明：主角為什麼要離開？" in box
+
+
+def test_question_form_shows_current_questions_escaped(client, data, clock):
+    setup_session_with_members(client, clock)
+    client.post("/admin/sessions/1/questions", data={"question:小明": "<b>為什麼</b>"})
+    html = text(client.get("/admin"))
+    assert "<b>為什麼</b>" not in html
+    assert "&lt;b&gt;為什麼&lt;/b&gt;" in html
+
+
+def test_questions_require_login(client, data, clock):
+    setup_session_with_members(client, clock)
+    client.post("/admin/logout")
+    resp = client.post("/admin/sessions/1/questions", data={"question:小明": "問題"})
+    assert resp.status_code == 303 and "/admin/login" in resp.headers["Location"]
+    assert store.load(data).sessions[0].questions == {}
+
+
+def test_question_for_non_member_shows_error(client, data, clock):
+    setup_session_with_members(client, clock)
+    html = text(client.post(
+        "/admin/sessions/1/questions", data={"question:路人": "問題"}, follow_redirects=True
+    ))
+    assert "不是目前的成員" in html
+    assert store.load(data).sessions[0].questions == {}
+
+
+def test_home_page_does_not_show_questions(client, clock):
+    setup_session_with_members(client, clock)
+    client.post("/admin/sessions/1/questions", data={"question:小明": "主角為什麼要離開？"})
+    assert "主角為什麼要離開" not in text(client.get("/"))

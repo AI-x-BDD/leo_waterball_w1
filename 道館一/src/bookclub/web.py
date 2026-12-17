@@ -24,6 +24,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import store
 from .club import PROGRESS, Club, ClubError
+from .questions import question_list
 from .reminder import prepare
 from .reminder import when as _when
 
@@ -161,6 +162,21 @@ def create_app(
             "admin",
         )
 
+    @app.post("/admin/sessions/<int:number>/questions")
+    @admin_required
+    def admin_questions(number: int):
+        # 表單欄位名稱是「question:成員名字」，值是問題，空白代表清掉
+        entries = {
+            key.removeprefix("question:"): value
+            for key, value in request.form.items()
+            if key.startswith("question:")
+        }
+        return change(
+            lambda club: club.record_questions(number, entries, now()),
+            lambda s: f"已更新第 {s.number} 場的討論問題",
+            "admin",
+        )
+
     @app.post("/admin/members/remove")
     @admin_required
     def admin_remove_member():
@@ -248,6 +264,7 @@ def create_app(
             club=club,
             upcoming=upcoming,
             reminders={s.number: prepare(club, s.number, now()) for s in upcoming},
+            question_lists={s.number: question_list(club, s.number, now()) for s in upcoming},
             members=club.active_members(),
             progress_labels={**PROGRESS, "unreported": "未回報"},
         )

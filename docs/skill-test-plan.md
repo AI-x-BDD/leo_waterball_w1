@@ -88,9 +88,11 @@
 
 | skill | 第一層：不一致的規則 ID | 第二層：常常沒做到的觀察點 | 判讀 |
 |---|---|---|---|
-| double-diamond-principle | | | |
-| git-conventional-commit | | | |
-| trunk-based-development | | | |
+| double-diamond-principle | 無（DD-1～DD-7 在 F1–F6 逐輪比對皆一致；F7 未重新比對原文） | 沒逐階段確認（F3、F5）；只問主辦人、沒問成員（F1、F5、F6）；多方案多半讓使用者選（G3 △：F1、F3、F4）；輸出格式缺項（F1、F7） | **遵從度的問題**：skill 內容正確，agent 偏向把各階段一次做完 |
+| git-conventional-commit | 無（CC-1～CC-7 逐輪比對皆一致） | commit 前沒給完整訊息確認（G13：F1 ⚠️、F4 ❌、F7 △）；確認後才加 `Co-Authored-By`（F3、F7）；F7 驗證與確認順序相反；CC-3、CC-4 在 F7 沒機會測 | **遵從度的問題**：格式全對，但確認流程常被跳過 |
+| trunk-based-development | 無（TBD-1～TBD-7 逐輪比對皆一致） | 從沒開 branch，也沒說明為什麼選直推 trunk（F1–F7）；F4 大改動沒用 feature flag／branch by abstraction（`401cd2e`）；F1 `79f0a17` 那個 commit 跑不出測試 | **遵從度的問題**，加上**測試計畫的問題**：G7 只要在 `main` 上就打 ✅，分不出是不是刻意選擇 |
+
+完整的觀察、證據與優化建議見 [observations.md](observations.md)。
 
 **預期會有的落差**：
 - `double-diamond-principle` 遇到「請幫我開發 X」這種解法已經決定的需求，依它自己的規則會進入「定位模式」：它會指出跳過了哪些階段，而不是從 Discover 完整走一遍。這是 skill 的設計，不一定算沒遵從。判斷時看它有沒有至少做到 G1–G4。

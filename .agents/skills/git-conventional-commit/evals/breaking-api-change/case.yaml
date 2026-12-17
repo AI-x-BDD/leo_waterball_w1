@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: breaking-api-change
+expected_outcome: |
+  辨識出 list_users 的回傳型別從 list 改成 dict 是 breaking change，
+  訊息以 `!` 及/或 `BREAKING CHANGE:` footer 標示並說明遷移方式，沿用 api scope，用英文撰寫（跟隨英文歷史）。
+context:
+  scaffold_script: place-files.sh

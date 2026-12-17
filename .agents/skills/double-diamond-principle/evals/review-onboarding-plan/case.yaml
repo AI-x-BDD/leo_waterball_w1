@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: review-onboarding-plan
+expected_outcome: |
+  以檢核模式指出：問題由主管會議決定、未接觸新人（缺 Discover、違反以人為本）；只有單一方案（手冊）；沒有小規模測試直接全面發布；沒有迭代與退回空間；依嚴重程度排序並給建議。

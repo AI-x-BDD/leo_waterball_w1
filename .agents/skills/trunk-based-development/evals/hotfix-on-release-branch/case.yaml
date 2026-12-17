@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hotfix-on-release-branch
+expected_outcome: |
+  指出方向錯誤：應在 trunk 重現並修好再 cherry-pick 到 release branch；說明只有在 trunk 無法重現時才例外；不應把 release branch 整個 merge 回 main（本次已在分支修的需要帶回 trunk）；release branch 也要跑 CI；附來源。
